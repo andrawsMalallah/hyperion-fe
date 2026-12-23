@@ -22,6 +22,8 @@ export const useHistoryStore = defineStore('history', () => {
 
   const STALE_AFTER_MS = 60000
   let lastLoadedAt = 0
+  // Bumped by every fetch, so an older answer that arrives late is dropped.
+  let latestRequest = 0
 
   // Translate the filter state into the API query params the index accepts.
   // The date range is resolved to a local `from` date here so it matches what
@@ -30,7 +32,8 @@ export const useHistoryStore = defineStore('history', () => {
     const params = {}
     if (filters.value.programId) params.program_id = filters.value.programId
 
-    const days = { 7: 7, 30: 30, 90: 90 }[filters.value.range]
+    // A preset key is its number of days; 'all' adds no date limit.
+    const days = Number(filters.value.range)
     if (days) {
       const from = new Date()
       from.setDate(from.getDate() - days)
@@ -41,7 +44,8 @@ export const useHistoryStore = defineStore('history', () => {
   }
 
   async function fetchHistory(reset = false, isScroll = false) {
-    if (historyLoading.value) return
+    // A reload (new filter) always goes ahead; anything else waits its turn.
+    if (historyLoading.value && !reset) return
 
     // Cached and fresh: serve as-is. Cached but stale: quietly revalidate
     // from page 1 without flashing an empty list.
@@ -51,6 +55,7 @@ export const useHistoryStore = defineStore('history', () => {
       replace = true
     }
 
+    const requestId = ++latestRequest
     historyLoading.value = true
     loadFailed.value = false
     try {
@@ -59,6 +64,7 @@ export const useHistoryStore = defineStore('history', () => {
         params: { page, ...activeFilterParams() },
         suppressErrorToast: true
       })
+      if (requestId !== latestRequest) return
 
       const newLogs = response.data.data
       const meta = response.data.meta
@@ -73,11 +79,12 @@ export const useHistoryStore = defineStore('history', () => {
       isLoaded.value = true
       lastLoadedAt = Date.now()
     } catch (e) {
+      if (requestId !== latestRequest) return
       console.error('Failed to fetch history:', e)
       loadFailed.value = true
       useToastStore().error('Could not load workout history.')
     } finally {
-      historyLoading.value = false
+      if (requestId === latestRequest) historyLoading.value = false
     }
   }
 
@@ -190,6 +197,7 @@ export const useHistoryStore = defineStore('history', () => {
   }
 
   function reset() {
+    latestRequest++
     workout_logs.value = []
     historyPage.value = 1
     historyHasMore.value = true

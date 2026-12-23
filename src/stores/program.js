@@ -32,7 +32,7 @@ export const FAMOUS_PROGRAMS = [
   }
 ]
 
-export const PRESCRIPTION_KEYS = ['target_sets', 'rep_range_min', 'rep_range_max', 'target_rpe', 'rest_seconds', 'notes', 'group_type', 'group_key']
+const PRESCRIPTION_KEYS = ['target_sets', 'rep_range_min', 'rep_range_max', 'target_rpe', 'rest_seconds', 'notes', 'group_type', 'group_key']
 
 // Normalize an API day into the local shape. Prescriptions live on the
 // pivot per exercise; locally we keep them keyed by exercise id.
@@ -114,12 +114,12 @@ export const useProgramStore = defineStore('program', () => {
 
       const exerciseStore = useExerciseStore()
       let allDays = []
-      programsData.forEach(s => {
-        fetchedprogramIds.value.add(String(s.id))
+      programsData.forEach(program => {
+        fetchedprogramIds.value.add(String(program.id))
 
-        s.days.forEach(d => {
+        program.days.forEach(d => {
           mergeDayExercises(exerciseStore, d)
-          allDays.push(mapApiDay(d, s.id))
+          allDays.push(mapApiDay(d, program.id))
         })
       })
       program_days.value = allDays
@@ -164,18 +164,18 @@ export const useProgramStore = defineStore('program', () => {
   }
 
   async function setActiveProgram(programId) {
-    const originalprograms = JSON.parse(JSON.stringify(user_programs.value))
+    const originalPrograms = JSON.parse(JSON.stringify(user_programs.value))
 
     // Optimistically update local active states instantly
-    user_programs.value.forEach(s => {
-      s.is_active = (String(s.id) === String(programId))
+    user_programs.value.forEach(program => {
+      program.is_active = (String(program.id) === String(programId))
     })
 
     try {
       await api.put(`/programs/${programId}`, { is_active: true }, { suppressErrorToast: true })
     } catch (e) {
       console.error("Failed to set active Program on server, rolling back:", e)
-      user_programs.value = originalprograms
+      user_programs.value = originalPrograms
       useToastStore().error('Could not activate the program — change was reverted.')
     }
   }
@@ -218,44 +218,20 @@ export const useProgramStore = defineStore('program', () => {
       }))
     }
 
-    try {
-      const response = await api.post('/programs', payload)
-      const newProgram = response.data.data
+    const response = await api.post('/programs', payload)
+    const newProgram = response.data.data
 
-      ingestProgram(newProgram)
+    ingestProgram(newProgram)
 
-      draftProgram.value = null
-      return newProgram.id
-    } catch (e) {
-      console.error(e)
-      throw e
-    }
-  }
-
-  function addDayToProgram(programId, dayName) {
-    // Modify locally. User must hit "Save Program" to persist to DB.
-    const daysInProgram = program_days.value.filter(d => d.program_id === programId)
-    const newOrder = daysInProgram.length > 0 ? Math.max(...daysInProgram.map(d => d.display_order)) + 1 : 1
-    
-    program_days.value.push({
-      id: 'local-' + Date.now(),
-      program_id: programId,
-      day_name: dayName,
-      display_order: newOrder,
-      exercises: [],
-      prescriptions: {}
-    })
-  }
-
-  function deleteDay(dayId) {
-    program_days.value = program_days.value.filter(d => d.id !== dayId)
+    draftProgram.value = null
+    return newProgram
   }
 
   async function deleteProgram(programId) {
     try {
       await api.delete(`/programs/${programId}`, { suppressErrorToast: true })
       
-      user_programs.value = user_programs.value.filter(s => String(s.id) !== String(programId))
+      user_programs.value = user_programs.value.filter(program => String(program.id) !== String(programId))
       program_days.value = program_days.value.filter(d => String(d.program_id) !== String(programId))
       fetchedprogramIds.value.delete(String(programId))
     } catch (e) {
@@ -265,29 +241,15 @@ export const useProgramStore = defineStore('program', () => {
     }
   }
 
-  function updateDayExercises(dayId, newExercisesArray) {
-    const day = program_days.value.find(d => d.id === dayId)
-    if (day) {
-      day.exercises = newExercisesArray
-    }
-  }
-
-  function renameProgram(programId, newName) {
-    const Program = user_programs.value.find(s => s.id === programId)
-    if (Program) {
-      Program.name = newName
-    }
-  }
-
-  async function syncProgramDays(programId, draftDays) {
-    const Program = user_programs.value.find(s => s.id === programId)
-    if (!Program) return;
+  async function syncProgramDays(programId, { name, is_public, days: draftDays }) {
+    const program = user_programs.value.find(candidate => candidate.id === programId)
+    if (!program) return null
 
     const payload = {
-      name: Program.name,
-      is_active: Program.is_active,
+      name: name || program.name,
+      is_active: program.is_active,
       // A missing flag must never silently publish — fall back to private.
-      is_public: Program.is_public ?? false,
+      is_public: is_public ?? false,
       days: draftDays.map((d, index) => {
         const payloadDay = {
           day_name: d.day_name,
@@ -302,13 +264,9 @@ export const useProgramStore = defineStore('program', () => {
       })
     }
 
-    try {
-      const response = await api.put(`/programs/${programId}`, payload)
-      ingestProgram(response.data.data)
-    } catch (e) {
-      console.error(e)
-      throw e
-    }
+    const response = await api.put(`/programs/${programId}`, payload)
+    ingestProgram(response.data.data)
+    return response.data.data
   }
 
   // Download one of the user's programs as a portable file. Built from local
@@ -415,7 +373,6 @@ export const useProgramStore = defineStore('program', () => {
     program_days, 
     loading,
     draftProgram,
-    fetchedprogramIds,
     isListLoaded,
     fetchPrograms,
     fetchSingleProgram,
@@ -424,11 +381,7 @@ export const useProgramStore = defineStore('program', () => {
     initDraftFromTemplate,
     initDraftCustom,
     saveNewProgram,
-    addDayToProgram,
-    deleteDay,
     deleteProgram,
-    updateDayExercises,
-    renameProgram,
     syncProgramDays,
     exportProgram,
     importProgram,

@@ -1,25 +1,25 @@
 <template>
   <div class="auth-container">
     <div class="card auth-card">
-      <h1 class="title text-center" style="margin-bottom: 24px;">Reset Password</h1>
+      <h1 class="title text-center mb-24">Reset Password</h1>
       
-      <form @submit.prevent="handleResetPassword" class="flex-col" style="gap: 16px;">
-        <div class="flex-col" style="gap: 8px;">
-          <label for="email" style="font-weight: 600; font-size: 14px;">Email address</label>
-          <input type="email" class="input-large" style="width: 100%;" id="email" v-model="email" required>
+      <form @submit.prevent="handleResetPassword" class="flex-col gap-16">
+        <div class="flex-col gap-8">
+          <label class="field-label" for="email">Email address</label>
+          <input type="email" class="input-large w-100" id="email" v-model="email" required>
         </div>
         
-        <div class="flex-col" style="gap: 8px;">
-          <label for="password" style="font-weight: 600; font-size: 14px;">New Password</label>
+        <div class="flex-col gap-8">
+          <label class="field-label" for="password">New Password</label>
           <PasswordInput id="password" v-model="password" required minlength="8" autocomplete="new-password" />
         </div>
 
-        <div class="flex-col" style="gap: 8px;">
-          <label for="password_confirmation" style="font-weight: 600; font-size: 14px;">Confirm Password</label>
+        <div class="flex-col gap-8">
+          <label class="field-label" for="password_confirmation">Confirm Password</label>
           <PasswordInput id="password_confirmation" v-model="password_confirmation" required minlength="8" autocomplete="new-password" />
         </div>
         
-        <PrimaryButton type="submit" style="width: 100%; margin-top: 8px;" :disabled="loading">
+        <PrimaryButton class="w-100 mt-8" type="submit" :disabled="loading">
           <PendingLabel v-if="loading" text="Resetting" />
           <span v-else>Reset Password</span>
         </PrimaryButton>

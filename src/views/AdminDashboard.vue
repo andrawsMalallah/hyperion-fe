@@ -1,19 +1,17 @@
 <script setup>
+import { MUSCLE_GROUPS } from '../utils/muscleColors'
+import { EXERCISE_STATUS } from '../utils/exerciseStatus'
 import { ref, computed, onMounted } from 'vue'
 import { useAdminStore } from '../stores/admin'
 import BackButton from '../components/BackButton.vue'
 import PrimaryButton from '../components/PrimaryButton.vue'
 import AppModal from '../components/AppModal.vue'
-import { measurementLabel } from '../utils/measurement'
+import PendingLabel from '../components/PendingLabel.vue'
+import { MEASUREMENT_OPTIONS, measurementLabel } from '../utils/measurement'
 
 const admin = useAdminStore()
 
 // Must match the Contribute form + seeded catalog taxonomy.
-const muscleGroups = [
-  'Chest', 'Back', 'Legs', 'Shoulders', 'Biceps',
-  'Triceps', 'Forearms', 'Core', 'Full Body'
-]
-
 // Per-row busy state so a click only disables the row being acted on.
 const actingId = ref(null)
 
@@ -67,6 +65,31 @@ async function confirmReject() {
   }
 }
 
+// --- Edit popup ---
+const showEditModal = ref(false)
+// A copy of the row's editable fields, so cancelling leaves the table untouched.
+const editForm = ref(null)
+const saving = ref(false)
+
+function openEdit({ id, name, target_muscle_group, mechanics_type, measurement_type }) {
+  editForm.value = { id, name, target_muscle_group, mechanics_type, measurement_type }
+  showEditModal.value = true
+}
+
+async function saveEdit() {
+  if (saving.value) return
+  const { id, ...details } = editForm.value
+  saving.value = true
+  try {
+    await admin.updateExercise(id, { ...details, name: details.name.trim() })
+    showEditModal.value = false
+  } catch {
+    // Stays open with what was typed; the interceptor toasts the reason.
+  } finally {
+    saving.value = false
+  }
+}
+
 // --- All-exercises filters ---
 function applyFilters() {
   admin.fetchExercises(1)
@@ -101,18 +124,12 @@ function onSearchInput() {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => admin.fetchExercises(1), 350)
 }
-
-const statusMeta = {
-  approved: { label: 'Approved', cls: 'status-approved' },
-  pending: { label: 'Pending', cls: 'status-pending' },
-  rejected: { label: 'Rejected', cls: 'status-rejected' }
-}
 </script>
 
 <template>
   <div class="admin-page">
     <!-- Header -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Admin</h1>
     </div>
@@ -141,11 +158,11 @@ const statusMeta = {
           <tbody>
             <tr v-for="n in 4" :key="n">
               <td class="td-num"><span class="sk-bar sk-bar-num"></span></td>
-              <td><span class="sk-bar" style="width: 80%;"></span></td>
-              <td><span class="sk-bar" style="width: 60%;"></span></td>
-              <td><span class="sk-bar" style="width: 55%;"></span></td>
-              <td><span class="sk-bar" style="width: 50%;"></span></td>
-              <td><span class="sk-bar" style="width: 70%;"></span></td>
+              <td><span class="sk-bar sk-bar-w80"></span></td>
+              <td><span class="sk-bar sk-bar-w60"></span></td>
+              <td><span class="sk-bar sk-bar-w55"></span></td>
+              <td><span class="sk-bar sk-bar-w50"></span></td>
+              <td><span class="sk-bar"></span></td>
               <td>
                 <div class="row-actions">
                   <span class="sk-bar sk-bar-btn"></span>
@@ -239,7 +256,7 @@ const statusMeta = {
             <label class="filter-label" for="filter-muscle">Muscle group</label>
             <select id="filter-muscle" v-model="admin.filters.target_muscle_group" class="filter-input filter-select" @change="applyFilters">
               <option value="">All groups</option>
-              <option v-for="group in muscleGroups" :key="group" :value="group">{{ group }}</option>
+              <option v-for="group in MUSCLE_GROUPS" :key="group" :value="group">{{ group }}</option>
             </select>
           </div>
 
@@ -266,7 +283,7 @@ const statusMeta = {
       </div>
 
       <!-- Loading skeleton (mirrors the all-exercises table) -->
-      <div v-if="admin.exercisesLoading && admin.exercises.length === 0" class="table-scroll card" style="margin-top: 16px;">
+      <div v-if="admin.exercisesLoading && admin.exercises.length === 0" class="table-scroll card mt-16">
         <table class="admin-table">
           <thead>
             <tr>
@@ -283,25 +300,25 @@ const statusMeta = {
           <tbody>
             <tr v-for="n in 6" :key="n">
               <td class="td-num"><span class="sk-bar sk-bar-num"></span></td>
-              <td><span class="sk-bar" style="width: 80%;"></span></td>
-              <td><span class="sk-bar" style="width: 60%;"></span></td>
-              <td><span class="sk-bar" style="width: 55%;"></span></td>
-              <td><span class="sk-bar" style="width: 50%;"></span></td>
-              <td><span class="sk-bar" style="width: 70%;"></span></td>
+              <td><span class="sk-bar sk-bar-w80"></span></td>
+              <td><span class="sk-bar sk-bar-w60"></span></td>
+              <td><span class="sk-bar sk-bar-w55"></span></td>
+              <td><span class="sk-bar sk-bar-w50"></span></td>
+              <td><span class="sk-bar"></span></td>
               <td><span class="sk-bar sk-bar-pill"></span></td>
-              <td><span class="sk-bar sk-bar-btn"></span></td>
+              <td><span class="sk-bar sk-bar-icon"></span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <!-- Empty state -->
-      <div v-else-if="admin.exercises.length === 0" class="card empty-state" style="margin-top: 16px;">
+      <div v-else-if="admin.exercises.length === 0" class="card empty-state mt-16">
         <p class="empty-text">No exercises match these filters.</p>
       </div>
 
       <!-- Exercise table -->
-      <div v-else class="table-scroll card" style="margin-top: 16px;">
+      <div v-else class="table-scroll card mt-16">
         <table class="admin-table">
           <thead>
             <tr>
@@ -341,21 +358,23 @@ const statusMeta = {
                 <span v-else class="td-muted">—</span>
               </td>
               <td>
-                <span class="status-pill" :class="statusMeta[exercise.status]?.cls">
-                  {{ statusMeta[exercise.status]?.label || exercise.status }}
+                <span class="status-pill" :class="EXERCISE_STATUS[exercise.status]?.cls">
+                  {{ EXERCISE_STATUS[exercise.status]?.label || exercise.status }}
                 </span>
               </td>
               <td>
-                <!-- Quick approve for a pending row straight from this list. -->
                 <button
-                  v-if="exercise.status === 'pending'"
-                  class="btn-approve btn-approve-sm"
-                  :disabled="actingId === exercise.id"
-                  @click="approve(exercise)"
+                  type="button"
+                  class="icon-btn-header"
+                  :aria-label="`Edit ${exercise.name}`"
+                  title="Edit"
+                  @click="openEdit(exercise)"
                 >
-                  Approve
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
                 </button>
-                <span v-else class="td-muted">—</span>
               </td>
             </tr>
           </tbody>
@@ -390,6 +409,48 @@ const statusMeta = {
           placeholder="e.g. Duplicate of an existing exercise"
         ></textarea>
       </div>
+    </AppModal>
+
+    <!-- Edit popup. `custom` type so it stays open when the save is refused. -->
+    <AppModal v-model:show="showEditModal" title="Edit exercise" type="custom">
+      <form v-if="editForm" class="edit-form" @submit.prevent="saveEdit">
+        <div class="filter-group">
+          <label class="filter-label" for="edit-name">Name</label>
+          <input id="edit-name" v-model="editForm.name" type="text" class="filter-input" maxlength="255" required />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="edit-muscle">Muscle group</label>
+          <select id="edit-muscle" v-model="editForm.target_muscle_group" class="filter-input filter-select">
+            <option v-for="group in MUSCLE_GROUPS" :key="group" :value="group">{{ group }}</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="edit-mechanics">Mechanics</label>
+          <select id="edit-mechanics" v-model="editForm.mechanics_type" class="filter-input filter-select">
+            <option value="Compound">Compound</option>
+            <option value="Isolation">Isolation</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="edit-measured">Measured</label>
+          <select id="edit-measured" v-model="editForm.measurement_type" class="filter-input filter-select">
+            <option v-for="option in MEASUREMENT_OPTIONS" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="edit-actions">
+          <button type="button" class="btn-secondary tap-target" @click="showEditModal = false">Cancel</button>
+          <PrimaryButton type="submit" :disabled="saving">
+            <PendingLabel v-if="saving" text="Saving" />
+            <template v-else>Save</template>
+          </PrimaryButton>
+        </div>
+      </form>
     </AppModal>
   </div>
 </template>
@@ -517,6 +578,8 @@ const statusMeta = {
   color: var(--primary-accent);
   font-size: 13px;
   font-family: inherit;
+  /* Buttons centre their text by default, which shows once a long name wraps. */
+  text-align: left;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -552,11 +615,6 @@ const statusMeta = {
   background-color: rgba(204, 255, 0, 0.18);
 }
 
-.btn-approve-sm {
-  padding: 4px 10px;
-  font-size: 11px;
-}
-
 .btn-reject {
   background-color: rgba(255, 80, 80, 0.08);
   border-color: rgba(255, 80, 80, 0.3);
@@ -574,35 +632,6 @@ const statusMeta = {
 }
 
 /* Status pill */
-.status-pill {
-  display: inline-block;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.status-approved {
-  background-color: rgba(204, 255, 0, 0.1);
-  color: var(--primary-accent);
-  border: 1px solid rgba(204, 255, 0, 0.2);
-}
-
-.status-pending {
-  background-color: rgba(255, 200, 0, 0.1);
-  color: #ffca3a;
-  border: 1px solid rgba(255, 200, 0, 0.25);
-}
-
-.status-rejected {
-  background-color: rgba(255, 80, 80, 0.1);
-  color: #ff6b6b;
-  border: 1px solid rgba(255, 80, 80, 0.25);
-}
-
 /* Filters */
 .filters-card {
   padding: 18px;
@@ -747,43 +776,6 @@ const statusMeta = {
   margin: 0;
 }
 
-/* Skeleton shimmer bars — sized to mirror the real cell content. */
-.sk-bar {
-  display: inline-block;
-  width: 70%;
-  height: 12px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
-  vertical-align: middle;
-}
-
-.sk-bar-num {
-  width: 16px;
-}
-
-.sk-bar-pill {
-  width: 62px;
-  height: 18px;
-  border-radius: 999px;
-}
-
-.sk-bar-btn {
-  width: 60px;
-  height: 24px;
-  border-radius: 6px;
-}
-
-@keyframes skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sk-bar { animation: none; }
-}
-
 /* Reject modal field */
 .reject-field {
   display: flex;
@@ -795,5 +787,22 @@ const statusMeta = {
   resize: vertical;
   min-height: 72px;
   line-height: 1.5;
+}
+
+/* Edit popup */
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.edit-actions > * {
+  flex: 1;
 }
 </style>

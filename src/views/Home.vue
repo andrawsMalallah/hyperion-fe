@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import { useProgramStore } from '../stores/program'
 import { useWorkoutStore } from '../stores/workout'
 import { useSyncStore } from '../stores/sync'
-import { useAuthStore } from '../stores/auth'
 import PrimaryButton from '../components/PrimaryButton.vue'
 import AppModal from '../components/AppModal.vue'
 import ProgramShowcase from '../components/ProgramShowcase.vue'
@@ -17,7 +16,6 @@ const router = useRouter()
 const programStore = useProgramStore()
 const workoutStore = useWorkoutStore()
 const syncStore = useSyncStore()
-const authStore = useAuthStore()
 
 const userprograms = computed(() => {
   return [...programStore.user_programs].sort((a, b) => {
@@ -158,9 +156,6 @@ async function handleImportFile(event) {
 
 onMounted(() => {
   programStore.fetchPrograms()
-  if (authStore.isAuthenticated && !authStore.user) {
-    authStore.fetchUser()
-  }
 })
 </script>
 
@@ -209,20 +204,20 @@ onMounted(() => {
       <!-- Left Column: Active Program showcase -->
       <div class="grid-col-left">
         <div class="section-header-compact mb-12">
-          <div class="skeleton-line skeleton-pulse" style="width: 120px; height: 13px;"></div>
+          <div class="skeleton-line skeleton-pulse skeleton-active-label"></div>
         </div>
         <div class="active-Program-showcase card">
           <div class="showcase-header">
-            <div class="skeleton-line skeleton-pulse" style="width: 180px; height: 22px;"></div>
-            <div class="skeleton-box skeleton-pulse" style="width: 36px; height: 36px; border-radius: 8px;"></div>
+            <div class="skeleton-line skeleton-pulse skeleton-program-name"></div>
+            <div class="skeleton-box skeleton-pulse skeleton-menu-button"></div>
           </div>
           <div class="showcase-days-list mt-16">
             <div v-for="n in 4" :key="n" class="showcase-day-row">
               <div class="day-details">
-                <div class="skeleton-line skeleton-pulse" style="width: 110px; height: 16px;"></div>
-                <div class="skeleton-line skeleton-pulse" style="width: 70px; height: 13px;"></div>
+                <div class="skeleton-line skeleton-pulse skeleton-day-name"></div>
+                <div class="skeleton-line skeleton-pulse skeleton-day-count"></div>
               </div>
-              <div class="skeleton-box skeleton-pulse" style="width: 84px; height: 38px; border-radius: 8px;"></div>
+              <div class="skeleton-box skeleton-pulse skeleton-start-button"></div>
             </div>
           </div>
         </div>
@@ -231,10 +226,10 @@ onMounted(() => {
         <div class="col-actions">
           <div v-for="n in 3" :key="'util-' + n" class="card create-Program-card">
             <div class="create-card-content">
-              <div class="skeleton-box skeleton-pulse" style="width: 42px; height: 42px; border-radius: 50%;"></div>
-              <div class="create-text" style="gap: 6px;">
-                <div class="skeleton-line skeleton-pulse" style="width: 160px; height: 16px;"></div>
-                <div class="skeleton-line skeleton-pulse" style="width: 200px; height: 13px;"></div>
+              <div class="skeleton-box skeleton-pulse skeleton-action-icon"></div>
+              <div class="create-text skeleton-action-text">
+                <div class="skeleton-line skeleton-pulse skeleton-action-title"></div>
+                <div class="skeleton-line skeleton-pulse skeleton-action-subtitle"></div>
               </div>
             </div>
           </div>
@@ -245,12 +240,12 @@ onMounted(() => {
            layout below, or the page visibly reshuffles when it loads. -->
       <div class="col-saved">
         <div class="section-header-compact saved-programs-header">
-          <div class="skeleton-line skeleton-pulse" style="width: 130px; height: 13px;"></div>
+          <div class="skeleton-line skeleton-pulse skeleton-saved-label"></div>
         </div>
         <div v-for="n in 2" :key="n" class="Program-card card">
           <div class="Program-card-header">
-            <div class="skeleton-line skeleton-pulse" style="width: 150px; height: 16px;"></div>
-            <div class="skeleton-line skeleton-pulse" style="width: 48px; height: 13px;"></div>
+            <div class="skeleton-line skeleton-pulse skeleton-saved-name"></div>
+            <div class="skeleton-line skeleton-pulse skeleton-saved-meta"></div>
           </div>
         </div>
       </div>
@@ -259,11 +254,11 @@ onMounted(() => {
     <!-- Empty State when no programs exist at all -->
     <div v-else-if="programStore.isListLoaded && userprograms.length === 0" class="card empty-state text-center py-40">
       <div class="empty-icon mb-16">⚡</div>
-      <h3 class="subtitle" style="color: var(--text-primary);">No Workout Programs Yet</h3>
-      <p class="mb-24" style="color: var(--text-secondary); max-width: 400px; margin-left: auto; margin-right: auto;">
+      <h3 class="subtitle text-primary">No Workout Programs Yet</h3>
+      <p class="mb-24 empty-intro">
         Create your first workout program to organize your routines and start tracking your gym progress.
       </p>
-      <PrimaryButton to="/create" class="inline-flex no-underline px-24" style="justify-content: center; max-width: max-content; margin: 0 auto;">
+      <PrimaryButton to="/create" class="inline-flex no-underline px-24 button-centered">
         Create New Program
       </PrimaryButton>
     </div>
@@ -289,7 +284,7 @@ onMounted(() => {
         />
 
         <div v-else class="card empty-active-card text-center py-24">
-          <p class="mb-16" style="color: var(--text-secondary);">No Active Programs</p>
+          <p class="mb-16 text-secondary">No Active Programs</p>
         </div>
 
         <!-- Quick actions sit under the active program, inside the same column.
@@ -655,21 +650,6 @@ onMounted(() => {
   color: var(--text-secondary);
 }
 
-/* Skeleton animation */
-.skeleton-card {
-  height: 80px;
-  background: var(--bg-surface);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
-  overflow: hidden;
-  margin-bottom: 16px;
-}
-
 /* Content-shaped skeleton primitives: a text line and a solid block. They sit
    inside the real layout cards so the loading state matches the loaded one. */
 .skeleton-line,
@@ -704,5 +684,80 @@ onMounted(() => {
 .programs-reorder-leave-active {
   position: absolute;
   width: 100%;
+}
+
+/* Placeholder sizes, measured from the content each one stands in for. */
+.skeleton-active-label {
+  width: 120px;
+  height: 13px;
+}
+
+.skeleton-program-name {
+  width: 180px;
+  height: 22px;
+}
+
+.skeleton-menu-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.skeleton-day-name {
+  width: 110px;
+  height: 16px;
+}
+
+.skeleton-day-count {
+  width: 70px;
+  height: 13px;
+}
+
+.skeleton-start-button {
+  width: 84px;
+  height: 38px;
+  border-radius: 8px;
+}
+
+.skeleton-action-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+.skeleton-action-title {
+  width: 160px;
+  height: 16px;
+}
+
+.skeleton-action-subtitle {
+  width: 200px;
+  height: 13px;
+}
+
+.skeleton-saved-label {
+  width: 130px;
+  height: 13px;
+}
+
+.skeleton-saved-name {
+  width: 150px;
+  height: 16px;
+}
+
+.skeleton-saved-meta {
+  width: 48px;
+  height: 13px;
+}
+
+.skeleton-action-text {
+  gap: 6px;
+}
+
+.empty-intro {
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+  color: var(--text-secondary);
 }
 </style>

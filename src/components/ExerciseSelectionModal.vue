@@ -137,12 +137,12 @@ watch(() => props.show, async (newVal) => {
 
         <div class="modal-exercise-list" @scroll="handleScroll">
           <Transition name="page-fade" mode="out-in">
-            <div v-if="exerciseStore.loading && !exerciseStore.isLoaded" key="loading" class="skeleton-list" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-              <div v-for="n in 5" :key="n" class="exercise-item skeleton-pulse" style="border: 1px solid var(--border-color); background: rgba(255, 255, 255, 0.01); display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;">
-                <div class="skeleton-checkbox" style="width: 18px; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); margin-right: 16px;"></div>
-                <div class="skeleton-bar" style="width: 45%; height: 14px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); flex-grow: 0;"></div>
-                <div style="flex-grow: 1;"></div>
-                <div class="skeleton-badge" style="width: 70px; height: 20px; border-radius: 6px; background: rgba(255, 255, 255, 0.05);"></div>
+            <div v-if="exerciseStore.loading && !exerciseStore.isLoaded" key="loading" class="skeleton-list">
+              <div v-for="n in 5" :key="n" class="exercise-item skeleton-pulse skeleton-row">
+                <div class="skeleton-checkbox"></div>
+                <div class="skeleton-bar skeleton-name"></div>
+                <div class="flex-grow-1"></div>
+                <div class="skeleton-badge"></div>
               </div>
             </div>
             <div v-else key="content">
@@ -164,9 +164,9 @@ watch(() => props.show, async (newVal) => {
                 No exercises found.
               </div>
               <!-- Bottom Loader Spacer -->
-              <div class="py-12 text-center" style="display: flex; justify-content: center; align-items: center; min-height: 35px; box-sizing: border-box;">
-                <div v-if="exerciseStore.loading" class="spinner" style="width: 24px; height: 24px; border-width: 3px;"></div>
-                <div v-else-if="!exerciseStore.exerciseHasMore && visibleExercises.length > 0" style="font-size: 12px; color: var(--text-secondary);">
+              <div class="py-12 text-center picker-loader">
+                <div v-if="exerciseStore.loading" class="spinner spinner-md"></div>
+                <div class="text-xs text-secondary" v-else-if="!exerciseStore.exerciseHasMore && visibleExercises.length > 0">
                   No more data to display
                 </div>
               </div>
@@ -175,7 +175,7 @@ watch(() => props.show, async (newVal) => {
         </div>
 
         <div class="modal-footer">
-          <button class="btn-secondary tap-target px-4" style="padding: 0 24px;" @click="closeModal">Cancel</button>
+          <button class="btn-secondary tap-target picker-cancel" @click="closeModal">Cancel</button>
           <PrimaryButton @click="addSelectedExercises"
             :disabled="selectedExercises.size === 0">
             Add Selected ({{ selectedExercises.size }})
@@ -185,3 +185,59 @@ watch(() => props.show, async (newVal) => {
     </div>
   </Transition>
 </template>
+
+<style scoped>
+/* Loading placeholders, shaped like the exercise rows they stand in for. */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.01);
+}
+
+.skeleton-checkbox,
+.skeleton-name,
+.skeleton-badge {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.skeleton-checkbox {
+  width: 18px;
+  height: 18px;
+  margin-right: 16px;
+}
+
+.skeleton-name {
+  width: 45%;
+  height: 14px;
+  flex-grow: 0;
+}
+
+.skeleton-badge {
+  width: 70px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.picker-loader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 35px;
+  box-sizing: border-box;
+}
+
+.picker-cancel {
+  padding: 0 24px;
+}
+</style>

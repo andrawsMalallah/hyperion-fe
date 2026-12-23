@@ -40,6 +40,21 @@ export function mintUser(options = {}) {
   }
 }
 
+/**
+ * The verification link for an account, as a path on the app under test. The
+ * real one only exists inside an email, so the backend signs a fresh one.
+ */
+export function verifyPathFor(email) {
+  const raw = execFileSync(PHP, ['artisan', 'hyperion:e2e-user', `--verify-link=${email}`], {
+    cwd: BE,
+    encoding: 'utf8',
+    // The signature covers the API's origin, which is the suite's own port.
+    env: { ...process.env, APP_URL: new URL(API).origin }
+  })
+  const link = new URL(JSON.parse(raw.trim().split(/\r?\n/).filter(Boolean).pop()).verify_link)
+  return link.pathname + link.search
+}
+
 /** Put an account's session into localStorage before the app boots. */
 export async function applySession(page, account) {
   await page.addInitScript(([token, user]) => {

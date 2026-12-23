@@ -5,7 +5,7 @@
 // These specs drive the auth endpoints, which are rate-limited per IP. The whole
 // run comes from one IP, so the suite raises AUTH_RATE_LIMIT on the API it boots
 // (see playwright.config.js) — the app's default stays 5/min.
-import { test, expect, mintUser } from './support/auth.js'
+import { test, expect, mintUser, applySession, verifyPathFor } from './support/auth.js'
 
 // Must satisfy the app's password policy: min 8, mixed case, number, symbol.
 const NEW_PASSWORD = 'E2e-Changed-456!'
@@ -40,6 +40,44 @@ test('registering lands on the verification screen, not the app', async ({ page 
 
   await page.waitForURL('**/verify-email')
   await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible()
+})
+
+test('a signed-in user can correct a mistyped email and then verify it', async ({ page }) => {
+  const typo = `e2e-typo-${Date.now()}@example.test`
+  const fixed = `e2e-fixed-${Date.now()}@example.test`
+
+  await page.goto('/register')
+  await page.fill('#name', 'E2E Typo')
+  await page.fill('#email', typo)
+  await page.fill('#password', REGISTER_PASSWORD)
+  await page.fill('#password_confirmation', REGISTER_PASSWORD)
+  await page.click('button[type=submit]')
+  await page.waitForURL('**/verify-email')
+
+  await page.getByRole('button', { name: 'Wrong email? Change it' }).click()
+  await page.getByLabel('Correct email address').fill(fixed)
+  await page.getByRole('button', { name: 'Send link to this address' }).click()
+  await expect(page.getByText(fixed)).toBeVisible()
+
+  await page.goto(verifyPathFor(fixed))
+  await page.waitForURL('**/')
+  await expect(page.locator('.user-menu-name')).toHaveText('E2E Typo')
+})
+
+test('changing the email sends the user back to verification', async ({ page }) => {
+  const account = mintUser()
+  const newEmail = `e2e-changed-${Date.now()}@example.test`
+  await applySession(page, account)
+
+  await page.goto('/profile')
+  // Let the page's own requests finish first: one still in flight would hit the
+  // verification gate and redirect by accident, hiding a missing redirect.
+  await page.waitForLoadState('networkidle')
+  await page.fill('#profile-email', newEmail)
+  await page.getByRole('button', { name: 'Save Changes' }).click()
+
+  await page.waitForURL('**/verify-email')
+  await expect(page.getByText(newEmail)).toBeVisible()
 })
 
 test('a filled honeypot blocks registration', async ({ page }) => {

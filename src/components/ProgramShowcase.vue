@@ -7,7 +7,7 @@ import PrimaryButton from './PrimaryButton.vue'
 // (.active-Program-showcase, .showcase-header, .showcase-days-list,
 // .showcase-day-row, .day-details) are global in style.css — shared with Home's
 // loading skeleton so the two can't drift.
-const props = defineProps({
+defineProps({
   program: { type: Object, required: true },
   days: { type: Array, default: () => [] },
   nextUpDayId: { type: [Number, String], default: null },
@@ -76,7 +76,7 @@ function getExerciseCount(day) {
         </PrimaryButton>
       </div>
 
-      <div v-if="days.length === 0" class="empty-state text-center py-16" style="border: 1px dashed var(--border-color); border-radius: 8px;">
+      <div v-if="days.length === 0" class="empty-state text-center py-16 empty-state-dashed">
         No days added to this program yet. Click edit shortcut to build it.
       </div>
     </div>

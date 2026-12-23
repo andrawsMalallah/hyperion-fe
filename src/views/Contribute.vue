@@ -1,4 +1,6 @@
 <script setup>
+import { MUSCLE_GROUPS } from '../utils/muscleColors'
+import { EXERCISE_STATUS } from '../utils/exerciseStatus'
 import { ref, computed, onMounted } from 'vue'
 import api from '../api'
 import { useToastStore } from '../stores/toast'
@@ -35,17 +37,6 @@ const mySearch = ref('')
 const myStatus = ref('')
 
 // Must match the seeded catalog taxonomy so filtering/grouping stays consistent.
-const muscleGroups = [
-  'Chest', 'Back', 'Legs', 'Shoulders', 'Biceps',
-  'Triceps', 'Forearms', 'Core', 'Full Body'
-]
-
-const statusMeta = {
-  approved: { label: 'Approved', cls: 'status-approved' },
-  pending: { label: 'Pending', cls: 'status-pending' },
-  rejected: { label: 'Rejected', cls: 'status-rejected' }
-}
-
 const isFormValid = computed(() => {
   return exerciseName.value.trim().length >= 2 && targetMuscleGroup.value !== ''
 })
@@ -121,7 +112,7 @@ async function submitExercise() {
 <template>
   <div class="contribute-page">
     <!-- Header with Back Button -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Contribute</h1>
     </div>
@@ -167,7 +158,7 @@ async function submitExercise() {
           :disabled="submitting"
         >
           <option value="" disabled>Select a muscle group</option>
-          <option v-for="group in muscleGroups" :key="group" :value="group">{{ group }}</option>
+          <option v-for="group in MUSCLE_GROUPS" :key="group" :value="group">{{ group }}</option>
         </select>
       </div>
 
@@ -222,12 +213,11 @@ async function submitExercise() {
       </div>
 
       <!-- Submit Button -->
-      <PrimaryButton
+      <PrimaryButton class="submit-exercise"
         @click="submitExercise"
         :disabled="!isFormValid || submitting"
-        style="width: 100%; justify-content: center; margin-top: 8px;"
       >
-        <span v-if="submitting" class="spinner" style="width: 18px; height: 18px; border-width: 2px; margin-right: 8px;"></span>
+        <span v-if="submitting" class="spinner submit-spinner"></span>
         <PendingLabel v-if="submitting" text="Submitting" />
         <template v-else>Submit Exercise</template>
       </PrimaryButton>
@@ -235,7 +225,7 @@ async function submitExercise() {
 
     <!-- My Exercises Section -->
     <div class="my-exercises-section">
-      <h3 class="form-section-title" style="margin-bottom: 16px;">My Exercises</h3>
+      <h3 class="form-section-title my-exercises-title">My Exercises</h3>
 
       <!-- Filters -->
       <div class="my-filters">
@@ -277,10 +267,10 @@ async function submitExercise() {
           <tbody>
             <tr v-for="n in 4" :key="n">
               <td class="td-num"><span class="sk-bar sk-bar-num"></span></td>
-              <td><span class="sk-bar" style="width: 80%;"></span></td>
-              <td><span class="sk-bar" style="width: 60%;"></span></td>
-              <td><span class="sk-bar" style="width: 55%;"></span></td>
-              <td><span class="sk-bar" style="width: 50%;"></span></td>
+              <td><span class="sk-bar sk-bar-w80"></span></td>
+              <td><span class="sk-bar sk-bar-w60"></span></td>
+              <td><span class="sk-bar sk-bar-w55"></span></td>
+              <td><span class="sk-bar sk-bar-w50"></span></td>
               <td><span class="sk-bar sk-bar-pill"></span></td>
             </tr>
           </tbody>
@@ -320,8 +310,8 @@ async function submitExercise() {
               <td>{{ ex.mechanics_type }}</td>
               <td>{{ measurementLabel(ex.measurement_type) }}</td>
               <td>
-                <span class="status-pill" :class="statusMeta[ex.status]?.cls">
-                  {{ statusMeta[ex.status]?.label || ex.status }}
+                <span class="status-pill" :class="EXERCISE_STATUS[ex.status]?.cls">
+                  {{ EXERCISE_STATUS[ex.status]?.label || ex.status }}
                 </span>
               </td>
             </tr>
@@ -588,35 +578,6 @@ async function submitExercise() {
 }
 
 /* Status pill */
-.status-pill {
-  display: inline-block;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.status-approved {
-  background-color: rgba(204, 255, 0, 0.1);
-  color: var(--primary-accent);
-  border: 1px solid rgba(204, 255, 0, 0.2);
-}
-
-.status-pending {
-  background-color: rgba(255, 200, 0, 0.1);
-  color: #ffca3a;
-  border: 1px solid rgba(255, 200, 0, 0.25);
-}
-
-.status-rejected {
-  background-color: rgba(255, 80, 80, 0.1);
-  color: #ff6b6b;
-  border: 1px solid rgba(255, 80, 80, 0.25);
-}
-
 /* Empty + skeleton */
 .empty-state {
   padding: 28px 20px;
@@ -630,37 +591,6 @@ async function submitExercise() {
   font-size: 13px;
   color: var(--text-secondary);
   margin: 0;
-}
-
-/* Skeleton shimmer bars — sized to mirror the real cell content. */
-.sk-bar {
-  display: inline-block;
-  width: 70%;
-  height: 12px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.4s ease-in-out infinite;
-  vertical-align: middle;
-}
-
-.sk-bar-num {
-  width: 16px;
-}
-
-.sk-bar-pill {
-  width: 62px;
-  height: 18px;
-  border-radius: 999px;
-}
-
-@keyframes skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sk-bar { animation: none; }
 }
 
 /* Pagination */
@@ -700,12 +630,21 @@ async function submitExercise() {
 }
 
 /* Transitions */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.25s ease;
+
+.form-section-title.my-exercises-title {
+  margin-bottom: 16px;
 }
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+
+.submit-exercise {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.submit-spinner {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  margin-right: 8px;
 }
 </style>

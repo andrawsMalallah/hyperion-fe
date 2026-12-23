@@ -44,6 +44,25 @@
             <span v-else>I've verified — continue</span>
           </button>
 
+          <form v-if="editingEmail" class="flex-col email-form" @submit.prevent="saveEmail">
+            <label class="email-label" for="verify-new-email">Correct email address</label>
+            <input
+              id="verify-new-email"
+              v-model="newEmail"
+              type="email"
+              class="input-large email-input"
+              autocomplete="email"
+              maxlength="255"
+              required
+            />
+            <PrimaryButton type="submit" class="verify-btn" :disabled="savingEmail">
+              <PendingLabel v-if="savingEmail" text="Sending" />
+              <span v-else>Send link to this address</span>
+            </PrimaryButton>
+            <button type="button" class="link-btn link-btn-muted" @click="editingEmail = false">Cancel</button>
+          </form>
+          <button v-else class="link-btn" @click="startEmailEdit">Wrong email? Change it</button>
+
           <button class="link-btn link-btn-muted" @click="logout">Log out</button>
         </div>
       </template>
@@ -71,6 +90,28 @@ const userEmail = computed(() => authStore.user?.email);
 const callbackState = ref('verifying'); // verifying | success | error
 const resending = ref(false);
 const checking = ref(false);
+
+const editingEmail = ref(false);
+const newEmail = ref('');
+const savingEmail = ref(false);
+
+const startEmailEdit = () => {
+  newEmail.value = userEmail.value || '';
+  editingEmail.value = true;
+};
+
+const saveEmail = async () => {
+  savingEmail.value = true;
+  try {
+    await authStore.correctEmail(newEmail.value.trim());
+    editingEmail.value = false;
+    toast.success('Verification email sent. Check your inbox.');
+  } catch {
+    // Errors surface as toasts via the interceptor; the form stays open.
+  } finally {
+    savingEmail.value = false;
+  }
+};
 
 const goToLogin = () => router.push('/login');
 
@@ -182,5 +223,18 @@ onMounted(async () => {
 
 .link-btn-muted {
   color: var(--text-secondary);
+}
+
+.email-form {
+  gap: 8px;
+}
+
+.email-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.email-input {
+  width: 100%;
 }
 </style>

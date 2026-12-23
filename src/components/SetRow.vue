@@ -42,7 +42,7 @@ const weightPlaceholder = computed(() =>
   requiresWeight(props.measurement) ? props.weightUnit : `+${props.weightUnit}`
 )
 
-const canSave = computed(() => canSaveSet(props.set, props.measurement))
+const canSave = computed(() => canSaveSet(props.set, props.measurement, props.weightUnit))
 </script>
 
 <template>

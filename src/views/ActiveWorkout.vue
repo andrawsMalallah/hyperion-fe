@@ -68,7 +68,6 @@ function handleVisibility() {
 }
 
 onMounted(async () => {
-  pageLoading.value = true
   requestWakeLock()
   document.addEventListener('visibilitychange', handleVisibility)
   window.addEventListener('beforeunload', beforeUnloadGuard)
@@ -78,14 +77,30 @@ onMounted(async () => {
   await programStore.fetchSingleProgramByDay(parsedDayId)
   if (day.value) {
     await workoutStore.fetchRecentSets(day.value.exercises)
-      .catch(e => console.error('Failed to load recent sets:', e))
   }
 
-  if (workoutStore.activeWorkoutDayId !== parsedDayId) {
-    workoutStore.startWorkout(parsedDayId)
+  // Home asks before replacing a workout in progress; reaching this page by its
+  // address has to ask too, or the logged sets are wiped without a word.
+  if (day.value && workoutStore.hasActiveSession() && workoutStore.activeWorkoutDayId !== parsedDayId) {
+    showReplaceModal.value = true
+  } else {
+    beginSession()
   }
+  pageLoading.value = false
+})
 
-  if (day.value && activeWorkoutSession.value.length === 0) {
+const showReplaceModal = ref(false)
+
+function replaceActiveWorkout() {
+  workoutStore.cancelWorkout()
+  beginSession()
+}
+
+function beginSession() {
+  if (!day.value) return
+  workoutStore.startWorkout(parsedDayId)
+
+  if (activeWorkoutSession.value.length === 0) {
     activeWorkoutSession.value = day.value.exercises.map(exId => {
       const exercise = exerciseStore.exercises.find(e => e.id === exId)
       const prevSets = workoutStore.getPreviousSets(exId)
@@ -134,8 +149,7 @@ onMounted(async () => {
       }
     })
   }
-  pageLoading.value = false
-})
+}
 
 // `timed` relabels the rep range as a target hold in seconds — the builder
 // reuses the same two columns for both (see ExerciseSpecCard).
@@ -244,7 +258,7 @@ function removeSet(exIndex, setIndex) {
 function saveSet(exIndex, setIndex) {
   const ex = activeWorkoutSession.value[exIndex]
   const s = ex.sets[setIndex]
-  if (!canSaveSet(s, measurementOf(ex.exercise))) return
+  if (!canSaveSet(s, measurementOf(ex.exercise), workoutStore.weightUnit)) return
 
   s.completed = true
 
@@ -339,18 +353,21 @@ const hasCompletedSets = computed(() => {
   return activeWorkoutSession.value.some(ex => ex.sets.some(s => s.completed))
 })
 
+const isTyped = value => value !== '' && value !== null && value !== undefined
+const hasTypedValues = s => isTyped(s.weight) || isTyped(s.reps) || isTyped(s.duration_seconds)
+
 // Typed-but-unsaved values count as changes too — losing them silently
 // mid-workout is the worst possible failure mode.
 const hasChanges = computed(() => {
   return activeWorkoutSession.value.some(ex =>
-    ex.sets.some(s => s.completed || (s.weight !== '' && s.weight !== null) || (s.reps !== '' && s.reps !== null))
+    ex.sets.some(s => s.completed || hasTypedValues(s))
   )
 })
 
 function beforeUnloadGuard(e) {
   // Completed sets survive a refresh (persisted); typed-but-unsaved don't.
   const hasUnsavedTyped = activeWorkoutSession.value.some(ex =>
-    ex.sets.some(s => !s.completed && ((s.weight !== '' && s.weight !== null) || (s.reps !== '' && s.reps !== null)))
+    ex.sets.some(s => !s.completed && hasTypedValues(s))
   )
   if (hasUnsavedTyped) {
     e.preventDefault()
@@ -377,17 +394,27 @@ function confirmLeave() {
 }
 
 async function saveWorkout() {
-  // Auto-save any sets that are filled but not saved yet
+  // A set with reps or a time typed in was performed. If it can't be saved, say
+  // so now rather than finishing the workout without it.
+  const unsaveable = activeWorkoutSession.value.find(ex => ex.sets.some(s =>
+    !s.completed
+      && (isTyped(s.reps) || isTyped(s.duration_seconds))
+      && !canSaveSet(s, measurementOf(ex.exercise), workoutStore.weightUnit)
+  ))
+  if (unsaveable) {
+    toast.error(`${unsaveable.exercise?.name || 'Exercise'}: a typed set can't be saved. Check its values or remove it.`)
+    return
+  }
+
+  // Auto-save any sets that are filled but not saved yet (saveSet ignores the rest).
   activeWorkoutSession.value.forEach((ex, exIndex) => {
     ex.sets.forEach((s, setIndex) => {
-      if (!s.completed && s.weight !== '' && s.weight !== null && s.weight !== undefined && s.reps !== '' && s.reps !== null && s.reps !== undefined) {
-        saveSet(exIndex, setIndex)
-      }
+      if (!s.completed) saveSet(exIndex, setIndex)
     })
   })
 
   if (!hasCompletedSets.value) {
-    toast.error('Complete at least one set (weight and reps) before saving.')
+    toast.error('Complete at least one set before saving.')
     return
   }
 
@@ -415,7 +442,7 @@ async function saveWorkout() {
 <template>
   <div class="active-workout">
     <div class="flex-row mb-24">
-      <h1 class="title m-0">{{ day?.day_name || 'Workout' }}</h1>
+      <h1 class="title m-0 workout-title">{{ day?.day_name || 'Workout' }}</h1>
     </div>
 
     <Transition name="page-fade" mode="out-in">
@@ -548,6 +575,16 @@ async function saveWorkout() {
       @confirm="confirmLeave" 
     />
 
+    <AppModal
+      v-model:show="showReplaceModal"
+      title="Workout In Progress"
+      :message="`You already have a workout in progress (${workoutStore.activeWorkoutSets.length} sets logged). Starting this one will discard it. Continue?`"
+      confirm-text="Discard & Start New"
+      cancel-text="Keep Session"
+      @confirm="replaceActiveWorkout"
+      @cancel="router.replace('/')"
+    />
+
     <ExerciseHistoryModal v-model:show="showExHistoryModal" :exercise="selectedExForHistory" />
   </div>
 </template>
@@ -566,15 +603,17 @@ async function saveWorkout() {
   justify-content: center;
 }
 
-.spinner-centered {
-  margin: 0 auto;
+.workout-title,
+.ex-title-block,
+.group-header {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ex-title-block {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
 }
 
 .prev-session-hint {

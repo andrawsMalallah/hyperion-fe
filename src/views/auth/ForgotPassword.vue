@@ -1,15 +1,15 @@
 <template>
   <div class="auth-container">
     <div class="card auth-card">
-      <h1 class="title text-center" style="margin-bottom: 24px;">Forgot Password</h1>
+      <h1 class="title text-center mb-24">Forgot Password</h1>
 
-      <form @submit.prevent="handleForgotPassword" class="flex-col" style="gap: 16px;">
-        <div class="flex-col" style="gap: 8px;">
-          <label for="email" style="font-weight: 600; font-size: 14px;">Email address</label>
-          <input type="email" class="input-large" style="width: 100%;" id="email" v-model="email" required>
+      <form @submit.prevent="handleForgotPassword" class="flex-col gap-16">
+        <div class="flex-col gap-8">
+          <label class="field-label" for="email">Email address</label>
+          <input type="email" class="input-large w-100" id="email" v-model="email" required>
         </div>
 
-        <PrimaryButton type="submit" style="width: 100%; margin-top: 8px;" :disabled="loading">
+        <PrimaryButton class="w-100 mt-8" type="submit" :disabled="loading">
           <PendingLabel v-if="loading" text="Sending" />
           <span v-else>Send Reset Link</span>
         </PrimaryButton>
@@ -24,9 +24,9 @@
           Still working — waking the server and sending your email. This can take up to a minute. Hang tight…
         </p>
 
-        <div style="text-align: center; font-size: 14px; margin-top: 16px; color: var(--text-secondary);">
+        <div class="auth-switch">
           Remember your password? 
-          <router-link to="/login" style="color: var(--primary-accent); text-decoration: none; font-weight: 600;">Sign In</router-link>
+          <router-link class="auth-link" to="/login">Sign In</router-link>
         </div>
       </form>
     </div>

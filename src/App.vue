@@ -118,7 +118,7 @@ watch(isAuthenticated, async (newVal) => {
 
 <template>
   <div class="app-container">
-    <header class="app-header" style="justify-content: space-between;" v-if="isAuthenticated">
+    <header class="app-header justify-between" v-if="isAuthenticated">
       <router-link to="/" class="nav-brand">Hyperion</router-link>
       <div class="user-menu" ref="dropdownRef">
         <button class="user-menu-trigger" @click="toggleDropdown">
@@ -166,7 +166,7 @@ watch(isAuthenticated, async (newVal) => {
         </Transition>
       </div>
     </header>
-    <header class="app-header justify-content-center" v-else>
+    <header class="app-header" v-else>
       <div class="nav-brand">Hyperion</div>
     </header>
     

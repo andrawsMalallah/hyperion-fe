@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '../api'
 import { useToastStore } from './toast'
+import { useExerciseStore } from './exercise'
 
 // Backs the admin exercise-approval dashboard: the pending-review queue and the
 // full, filterable exercise list. Both are server-paginated. Nothing here is
@@ -88,6 +89,15 @@ export const useAdminStore = defineStore('admin', () => {
     await refresh()
   }
 
+  // Save an admin's corrections. The exercise picker caches the catalog, so drop
+  // it, or a renamed exercise keeps its old name there until a reload.
+  async function updateExercise(id, details) {
+    await api.put(`/admin/exercises/${id}`, details)
+    useExerciseStore().resetCatalog()
+    useToastStore().success('Exercise updated.')
+    await refresh()
+  }
+
   // Reload whatever page each list is currently showing.
   async function refresh() {
     await Promise.all([
@@ -134,6 +144,7 @@ export const useAdminStore = defineStore('admin', () => {
     fetchExercises,
     approveExercise,
     rejectExercise,
+    updateExercise,
     refresh,
     resetFilters,
     reset

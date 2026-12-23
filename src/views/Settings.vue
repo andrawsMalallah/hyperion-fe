@@ -55,14 +55,14 @@ async function toggleRestNotifications(event) {
 <template>
   <div class="settings-page">
     <!-- Header -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <h1 class="title m-0">Settings</h1>
     </div>
 
     <!-- Settings Group Card -->
     <div class="card settings-card">
       <div class="card-header pb-16">
-        <h2 class="subtitle m-0 text-accent" style="font-weight: 800; font-size: 18px;">Workout Preferences</h2>
+        <h2 class="subtitle m-0 text-accent settings-heading">Workout Preferences</h2>
         <p class="section-desc-top">Customize your exercise logging and tracking experience</p>
       </div>
 
@@ -408,5 +408,10 @@ async function toggleRestNotifications(event) {
   background-color: var(--primary-accent);
   color: #000000;
   box-shadow: 0 2px 8px rgba(204, 255, 0, 0.35);
+}
+
+.settings-heading {
+  font-weight: 800;
+  font-size: 18px;
 }
 </style>

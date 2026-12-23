@@ -7,7 +7,7 @@ import PendingLabel from './PendingLabel.vue'
 // (which card is open) and every action, so this only emits. The card
 // container classes (.Program-card, .Program-card-header) are global in
 // style.css — shared with Home's loading skeleton so the two can't drift.
-const props = defineProps({
+defineProps({
   program: { type: Object, required: true },
   days: { type: Array, default: () => [] },
   expanded: { type: Boolean, default: false },
@@ -67,7 +67,6 @@ function leave(el, done) {
     </div>
 
     <Transition
-      name="Program-expand"
       @before-enter="beforeEnter"
       @enter="enter"
       @after-enter="afterEnter"
@@ -82,7 +81,7 @@ function leave(el, done) {
           </div>
         </div>
 
-        <div v-if="days.length === 0" class="empty-state empty-days-hint py-8 text-center" style="border: 1px dashed var(--border-color); border-radius: 8px; font-size: 13px;">
+        <div v-if="days.length === 0" class="empty-state empty-days-hint py-8 text-center empty-state-dashed text-sm">
           No days added yet.
         </div>
 
@@ -139,6 +138,8 @@ function leave(el, done) {
 
 <style scoped>
 .Program-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 600;
   margin: 0;
@@ -146,6 +147,7 @@ function leave(el, done) {
 }
 
 .expand-hint {
+  flex-shrink: 0;
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -172,6 +174,8 @@ function leave(el, done) {
 .day-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .day-name {
@@ -226,10 +230,5 @@ function leave(el, done) {
 .h-36 {
   height: 36px !important;
   min-height: 36px !important;
-}
-
-.px-16 {
-  padding-left: 16px !important;
-  padding-right: 16px !important;
 }
 </style>

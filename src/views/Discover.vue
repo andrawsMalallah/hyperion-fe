@@ -114,10 +114,10 @@ onUnmounted(() => {
 <template>
   <div class="discover-page">
     <!-- Header with Back Button -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Discover Programs</h1>
-      <RefreshButton style="margin-left: auto;" :loading="loading" @refresh="refreshDiscover" />
+      <RefreshButton class="ml-auto" :loading="loading" @refresh="refreshDiscover" />
     </div>
 
     <!-- Search Bar (Premium, clean design) -->
@@ -145,18 +145,18 @@ onUnmounted(() => {
 
     <!-- Loading Skeleton (Initial Load) -->
     <div v-if="loading && programs.length === 0" class="programs-grid">
-      <div v-for="n in 6" :key="n" class="card discover-Program-card skeleton-pulse" style="min-height: 120px;">
-        <div class="Program-card-header pb-12" style="border-bottom: 1px solid var(--border-color); width: 100%;">
-          <div class="Program-title-container" style="width: 70%;">
-            <div class="skeleton-bar title-bar" style="width: 80%; height: 18px; margin-bottom: 8px;"></div>
-            <div class="skeleton-bar text-bar" style="width: 40%; height: 12px;"></div>
+      <div v-for="n in 6" :key="n" class="card discover-Program-card skeleton-pulse skeleton-program">
+        <div class="Program-card-header pb-12 skeleton-program-header">
+          <div class="Program-title-container skeleton-program-heading">
+            <div class="skeleton-bar title-bar skeleton-program-name"></div>
+            <div class="skeleton-bar text-bar skeleton-program-author"></div>
           </div>
-          <div class="skeleton-circle-btn" style="width: 32px; height: 32px; border-radius: 50%;"></div>
+          <div class="skeleton-circle-btn skeleton-program-avatar"></div>
         </div>
-        <div class="Program-summary-info mt-12" style="display: flex; gap: 8px;">
-          <div class="skeleton-bar text-bar" style="width: 50px; height: 14px;"></div>
+        <div class="Program-summary-info mt-12 skeleton-program-meta">
+          <div class="skeleton-bar text-bar skeleton-program-days"></div>
           <span class="summary-dot">•</span>
-          <div class="skeleton-bar text-bar" style="width: 60px; height: 14px;"></div>
+          <div class="skeleton-bar text-bar skeleton-program-count"></div>
         </div>
       </div>
     </div>
@@ -193,13 +193,13 @@ onUnmounted(() => {
 
     <!-- Empty State -->
     <div v-else-if="!loading" class="card empty-state py-40 text-center">
-      <p style="color: var(--text-secondary); margin: 0;">No matching programs found. Try adjusting your search query.</p>
+      <p class="m-0 text-secondary">No matching programs found. Try adjusting your search query.</p>
     </div>
 
     <!-- Loading Spinner / Footer -->
-    <div class="footer-loader" ref="loaderRef" style="display: flex; justify-content: center; align-items: center; min-height: 45px; box-sizing: border-box; margin-top: 16px;">
-      <div v-if="loading && programs.length > 0" class="spinner" style="width: 24px; height: 24px; border-width: 3px;"></div>
-      <div v-else-if="!hasMore && programs.length > 0" class="end-message" style="margin: 0;">
+    <div class="footer-loader load-more-row" ref="loaderRef">
+      <div v-if="loading && programs.length > 0" class="spinner spinner-md"></div>
+      <div v-else-if="!hasMore && programs.length > 0" class="end-message m-0">
         No more data to display
       </div>
     </div>
@@ -215,7 +215,7 @@ onUnmounted(() => {
       <template #header>
         <div class="modal-header-row">
           <div class="modal-title-box">
-            <h2 class="subtitle m-0 text-accent" style="font-weight: 800; font-size: 20px; line-height: 1.2;">{{ selectedProgram.name }}</h2>
+            <h2 class="subtitle m-0 text-accent modal-title">{{ selectedProgram.name }}</h2>
             <span class="modal-creator-tag" v-if="selectedProgram.user?.name">Created by {{ selectedProgram.user.name }}</span>
           </div>
           <template v-if="!isOwnProgram">
@@ -485,5 +485,51 @@ onUnmounted(() => {
 .saved-icon {
   border: 1px solid var(--primary-accent);
   color: var(--primary-accent);
+}
+
+/* Loading placeholders, shaped like a program card. */
+.skeleton-program {
+  min-height: 120px;
+}
+
+.skeleton-program-header {
+  border-bottom: 1px solid var(--border-color);
+  width: 100%;
+}
+
+.skeleton-program-heading {
+  width: 70%;
+}
+
+.skeleton-program-name {
+  width: 80%;
+  height: 18px;
+  margin-bottom: 8px;
+}
+
+.skeleton-program-author {
+  width: 40%;
+  height: 12px;
+}
+
+.skeleton-program-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.skeleton-program-meta {
+  display: flex;
+  gap: 8px;
+}
+
+.skeleton-program-days {
+  width: 50px;
+  height: 14px;
+}
+
+.skeleton-program-count {
+  width: 60px;
+  height: 14px;
 }
 </style>

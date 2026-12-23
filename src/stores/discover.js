@@ -15,9 +15,12 @@ export const useDiscoverStore = defineStore('discover', () => {
 
   const STALE_AFTER_MS = 60000
   let lastLoadedAt = 0
+  // Bumped by every fetch, so an older answer that arrives late is dropped.
+  let latestRequest = 0
 
   async function fetchDiscoverPrograms(reset = false, isScroll = false) {
-    if (discoverLoading.value) return
+    // A reload (new search) always goes ahead; anything else waits its turn.
+    if (discoverLoading.value && !reset) return
 
     // Cached and fresh: serve as-is. Cached but stale: quietly revalidate
     // from page 1 without flashing an empty grid.
@@ -27,6 +30,7 @@ export const useDiscoverStore = defineStore('discover', () => {
       replace = true
     }
 
+    const requestId = ++latestRequest
     discoverLoading.value = true
     try {
       const page = replace ? 1 : discoverPage.value
@@ -37,6 +41,7 @@ export const useDiscoverStore = defineStore('discover', () => {
         },
         suppressErrorToast: true
       })
+      if (requestId !== latestRequest) return
 
       const newPrograms = response.data.data
       const meta = response.data.meta
@@ -51,11 +56,12 @@ export const useDiscoverStore = defineStore('discover', () => {
       isLoaded.value = true
       lastLoadedAt = Date.now()
     } catch (e) {
+      if (requestId !== latestRequest) return
       console.error('Failed to fetch discover programs:', e)
       discoverHasMore.value = false
       useToastStore().error('Could not load community programs.')
     } finally {
-      discoverLoading.value = false
+      if (requestId === latestRequest) discoverLoading.value = false
     }
   }
 
@@ -75,6 +81,7 @@ export const useDiscoverStore = defineStore('discover', () => {
   }
 
   function reset() {
+    latestRequest++
     discoverPrograms.value = []
     discoverPage.value = 1
     discoverLoading.value = false

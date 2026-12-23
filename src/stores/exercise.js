@@ -10,11 +10,16 @@ export const useExerciseStore = defineStore('exercise', () => {
   const exercisePage = ref(1)
   const exerciseHasMore = ref(true)
   const searchQuery = ref('')
+  // Bumped by every fetch and catalog reset, so an older answer that arrives
+  // late is dropped.
+  let latestRequest = 0
 
   const fetchExercises = async (reset = false, isScroll = false) => {
-    if (loading.value) return
+    // A reload (new search) always goes ahead; anything else waits its turn.
+    if (loading.value && !reset) return
     if (!reset && !isScroll && isLoaded.value) return
 
+    const requestId = ++latestRequest
     loading.value = true
     try {
       if (reset) {
@@ -34,6 +39,8 @@ export const useExerciseStore = defineStore('exercise', () => {
           search: searchQuery.value || undefined
         }
       })
+
+      if (requestId !== latestRequest) return
 
       const newExercises = response.data.data
       const meta = response.data.meta
@@ -72,10 +79,11 @@ export const useExerciseStore = defineStore('exercise', () => {
       }
       isLoaded.value = true
     } catch (e) {
+      if (requestId !== latestRequest) return
       console.error(e)
       exerciseHasMore.value = false
     } finally {
-      loading.value = false
+      if (requestId === latestRequest) loading.value = false
     }
   }
 
@@ -89,6 +97,8 @@ export const useExerciseStore = defineStore('exercise', () => {
   // called reset() on close-after-search, and S26 had quietly turned reset()
   // into the logout teardown.
   const resetCatalog = () => {
+    latestRequest++
+    loading.value = false
     catalog.value = []
     isLoaded.value = false
     exercisePage.value = 1

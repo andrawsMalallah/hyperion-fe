@@ -57,6 +57,8 @@ const initializeDraft = () => {
         programStore.program_days.filter(d => String(d.program_id) === String(targetProgram.value.id))
       ))
     }
+    // From here on array order is display order: saving numbers days by position.
+    draftDays.value.sort((a, b) => a.display_order - b.display_order)
   }
 }
 
@@ -93,12 +95,10 @@ const handleLeaveCancel = () => {
 
 // Reactive local days based on draft
 const localDays = computed(() => {
-  return draftDays.value
-    .sort((a, b) => a.display_order - b.display_order)
-    .map(d => ({
-      ...d,
-      exerciseObjects: d.exercises.map(exId => exerciseStore.exercises.find(e => e.id === exId)).filter(e => e)
-    }))
+  return draftDays.value.map(d => ({
+    ...d,
+    exerciseObjects: d.exercises.map(exId => exerciseStore.exercises.find(e => e.id === exId)).filter(e => e)
+  }))
 })
 
 // Rename a day. `day` comes from the localDays computed (a shallow copy), so we
@@ -114,51 +114,25 @@ const updateDayName = (day, name) => {
 // Reorder whole days. display_order is what syncProgramDays/saveNewProgram
 // persist (both derive it from array position), so swap in the display-order
 // sequence, renumber, and reassign draftDays so array order == display order.
-const moveDayUp = (day) => {
-  const ordered = [...draftDays.value].sort((a, b) => a.display_order - b.display_order)
-  const i = ordered.findIndex(d => d.id === day.id)
-  if (i <= 0) return
-  const tmp = ordered[i - 1]
-  ordered[i - 1] = ordered[i]
-  ordered[i] = tmp
-  ordered.forEach((d, idx) => { d.display_order = idx + 1 })
+// `offset` is -1 to move up, 1 to move down.
+const moveDay = (day, offset) => {
+  const ordered = [...draftDays.value]
+  const from = ordered.findIndex(d => d.id === day.id)
+  const to = from + offset
+  if (from === -1 || to < 0 || to >= ordered.length) return
+  ;[ordered[from], ordered[to]] = [ordered[to], ordered[from]]
+  ordered.forEach((d, position) => { d.display_order = position + 1 })
   draftDays.value = ordered
   isDirty.value = true
 }
 
-const moveDayDown = (day) => {
-  const ordered = [...draftDays.value].sort((a, b) => a.display_order - b.display_order)
-  const i = ordered.findIndex(d => d.id === day.id)
-  if (i === -1 || i >= ordered.length - 1) return
-  const tmp = ordered[i + 1]
-  ordered[i + 1] = ordered[i]
-  ordered[i] = tmp
-  ordered.forEach((d, idx) => { d.display_order = idx + 1 })
-  draftDays.value = ordered
+const moveExercise = (day, index, offset) => {
+  const d = draftDay(day)
+  const to = index + offset
+  if (!d || to < 0 || to >= d.exercises.length) return
+  const [exerciseId] = d.exercises.splice(index, 1)
+  d.exercises.splice(to, 0, exerciseId)
   isDirty.value = true
-}
-
-// Up/Down reordering
-const moveUp = (day, index) => {
-  if (index > 0) {
-    const d = draftDays.value.find(draft => draft.id === day.id)
-    if (d) {
-      const item = d.exercises.splice(index, 1)[0]
-      d.exercises.splice(index - 1, 0, item)
-      isDirty.value = true
-    }
-  }
-}
-
-const moveDown = (day, index) => {
-  if (index < day.exercises.length - 1) {
-    const d = draftDays.value.find(draft => draft.id === day.id)
-    if (d) {
-      const item = d.exercises.splice(index, 1)[0]
-      d.exercises.splice(index + 1, 0, item)
-      isDirty.value = true
-    }
-  }
 }
 
 const removeExercise = (day, element) => {
@@ -328,6 +302,16 @@ const handleDeleteDayConfirm = () => {
   }
 }
 
+// A new day holds a placeholder id until the server gives it one. Without taking
+// it, the next save would delete the day and create it again, cutting its logged
+// workouts loose.
+function adoptSavedDayIds(sentDays, savedProgram) {
+  if (!savedProgram) return
+  sentDays.forEach((day, index) => {
+    day.id = savedProgram.days[index].id
+  })
+}
+
 const saveProgram = async () => {
   if (targetProgram.value) {
     // Group sizes are enforced server-side too; checking here turns a 422 into
@@ -341,22 +325,26 @@ const saveProgram = async () => {
     }
 
     isSaving.value = true
+    // The order the days are sent in is the order they come back in.
+    const sentDays = [...draftDays.value]
     try {
       if (route.params.programId === 'new') {
-        const newId = await programStore.saveNewProgram({
+        const created = await programStore.saveNewProgram({
           name: draftProgramName.value.trim() || 'Custom Program',
           is_public: draftIsPublic.value,
-          days: draftDays.value
+          days: sentDays
         })
-        if (newId) {
-          router.replace(`/builder/${newId}`)
-        }
+        adoptSavedDayIds(sentDays, created)
+        // isDirty must be clear before leaving /builder/new.
+        isDirty.value = false
+        router.replace(`/builder/${created.id}`)
       } else {
-        if (draftProgramName.value && draftProgramName.value.trim() !== '' && draftProgramName.value !== targetProgram.value.name) {
-          programStore.renameProgram(targetProgram.value.id, draftProgramName.value.trim())
-        }
-        targetProgram.value.is_public = draftIsPublic.value
-        await programStore.syncProgramDays(targetProgram.value.id, draftDays.value)
+        const saved = await programStore.syncProgramDays(targetProgram.value.id, {
+          name: draftProgramName.value.trim(),
+          is_public: draftIsPublic.value,
+          days: sentDays
+        })
+        adoptSavedDayIds(sentDays, saved)
       }
       isDirty.value = false
       toast.success('Program saved')
@@ -433,14 +421,14 @@ const handleDeleteProgramConfirm = async () => {
                 </label>
                 <div class="day-actions gap-8">
                   <button class="btn-secondary day-action-btn" :disabled="dayIndex === 0"
-                    @click="moveDayUp(day)" title="Move Day Up" aria-label="Move day up">
+                    @click="moveDay(day, -1)" title="Move Day Up" aria-label="Move day up">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
                       stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="18 15 12 9 6 15"></polyline>
                     </svg>
                   </button>
                   <button class="btn-secondary day-action-btn" :disabled="dayIndex === localDays.length - 1"
-                    @click="moveDayDown(day)" title="Move Day Down" aria-label="Move day down">
+                    @click="moveDay(day, 1)" title="Move Day Down" aria-label="Move day down">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
                       stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="6 9 12 15 18 9"></polyline>
@@ -472,8 +460,8 @@ const handleDeleteProgramConfirm = async () => {
                   :element="element"
                   :index="index"
                   :expanded="expandedRx.has(rxKey(day.id, element.id))"
-                  @move-up="moveUp(day, index)"
-                  @move-down="moveDown(day, index)"
+                  @move-up="moveExercise(day, index, -1)"
+                  @move-down="moveExercise(day, index, 1)"
                   @remove="removeExercise(day, element)"
                   @toggle-rx="toggleRx(day, element.id)"
                   @set-type="type => setExerciseType(day, element.id, type)"
@@ -521,7 +509,7 @@ const handleDeleteProgramConfirm = async () => {
 
       <div v-else-if="!route.params.programId || route.params.programId === 'new'" class="empty-state" key="empty">
         <p>No active program or draft found. Please select or create one.</p>
-        <div style="display: flex; gap: 12px; justify-content: center; margin-top: 16px;">
+        <div class="not-found-actions">
           <router-link to="/" class="btn-secondary tap-target inline-flex no-underline">Go to Home</router-link>
           <PrimaryButton to="/create" class="inline-flex no-underline">Create Program</PrimaryButton>
         </div>
@@ -614,4 +602,10 @@ const handleDeleteProgramConfirm = async () => {
   width: calc(100% - 16px);
 }
 
+.not-found-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
 </style>

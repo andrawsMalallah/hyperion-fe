@@ -192,7 +192,7 @@ async function deleteBodyEntry() {
 
 <template>
   <div class="progress-page">
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Progress</h1>
     </div>
@@ -202,21 +202,21 @@ async function deleteBodyEntry() {
       <!-- Stat tiles: label bar over value bar, in real tile chrome -->
       <div class="stat-tiles mb-24">
         <div v-for="n in 3" :key="n" class="card stat-tile">
-          <div class="sk sk-shimmer" style="width: 70%; height: 9px;"></div>
-          <div class="sk sk-shimmer" style="width: 48px; height: 24px;"></div>
+          <div class="sk sk-shimmer sk-tile-label"></div>
+          <div class="sk sk-shimmer sk-tile-value"></div>
         </div>
       </div>
 
       <!-- Filter row: label + select -->
       <div class="filter-row mb-16">
-        <div class="sk sk-shimmer" style="width: 60px; height: 11px;"></div>
-        <div class="sk sk-shimmer" style="width: 100%; max-width: 400px; height: 40px; border-radius: 8px;"></div>
+        <div class="sk sk-shimmer sk-filter-label"></div>
+        <div class="sk sk-shimmer sk-filter-select"></div>
       </div>
 
       <!-- Chart cards: title/subtitle + a chart-shaped placeholder -->
       <div v-for="n in 2" :key="'c' + n" class="card chart-card mb-24">
-        <div class="sk sk-shimmer" style="width: 45%; height: 15px; margin-bottom: 8px;"></div>
-        <div class="sk sk-shimmer" style="width: 65%; height: 12px; margin-bottom: 16px;"></div>
+        <div class="sk sk-shimmer sk-chart-title"></div>
+        <div class="sk sk-shimmer sk-chart-subtitle"></div>
         <div class="skel-chart" :style="{ height: n === 1 ? '188px' : '148px' }">
           <!-- faint y-axis ticks + a run of bars, hinting at the real chart -->
           <div class="skel-chart-grid">
@@ -239,8 +239,8 @@ async function deleteBodyEntry() {
          The Body Weight card below sits outside this branch so it's usable
          before the first workout. -->
     <div v-if="!hasData" class="empty-state card py-40 text-center">
-      <p style="color: var(--text-secondary); margin: 0 0 16px 0;">Log a few workouts and your progress charts will appear here.</p>
-      <PrimaryButton to="/" class="inline-flex no-underline px-24" style="justify-content: center; max-width: max-content; margin: 0 auto;">
+      <p class="empty-message">Log a few workouts and your progress charts will appear here.</p>
+      <PrimaryButton to="/" class="inline-flex no-underline px-24 button-centered">
         Start Training
       </PrimaryButton>
     </div>
@@ -282,7 +282,7 @@ async function deleteBodyEntry() {
         <p class="chart-sub">Best working set per session · Epley: weight × (1 + reps ÷ 30)</p>
 
         <!-- Skeleton while the selected exercise's series lazy-loads -->
-        <div v-if="seriesLoading" class="skel-chart" style="height: 188px;" aria-hidden="true">
+        <div v-if="seriesLoading" class="skel-chart skel-chart--tall" aria-hidden="true">
           <div class="skel-chart-grid"><span v-for="g in 4" :key="g"></span></div>
           <div class="skel-chart-bars">
             <span v-for="(b, i) in 7" :key="i" class="sk sk-shimmer" :style="{ height: [45, 62, 38, 70, 55, 80, 60][i] + '%' }"></span>
@@ -893,5 +893,44 @@ async function deleteBodyEntry() {
 .bw-delete:hover {
   border-color: var(--danger, #e5484d);
   color: var(--danger, #e5484d);
+}
+
+/* Placeholder sizes, measured from the content each one stands in for. */
+.sk-tile-label {
+  width: 70%;
+  height: 9px;
+}
+
+.sk-tile-value {
+  width: 48px;
+  height: 24px;
+}
+
+.sk-filter-label {
+  width: 60px;
+  height: 11px;
+}
+
+.sk-filter-select {
+  width: 100%;
+  max-width: 400px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.sk-chart-title {
+  width: 45%;
+  height: 15px;
+  margin-bottom: 8px;
+}
+
+.sk-chart-subtitle {
+  width: 65%;
+  height: 12px;
+  margin-bottom: 16px;
+}
+
+.skel-chart--tall {
+  height: 188px;
 }
 </style>

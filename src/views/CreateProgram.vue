@@ -30,14 +30,14 @@ function handleCustomProgram(name) {
 <template>
   <div class="create-program">
     <!-- Header with Back Button -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Create Program</h1>
     </div>
 
     <!-- Description -->
     <div class="section-container mb-24">
-      <p class="section-desc" style="margin-top: 0; margin-bottom: 0;">
+      <p class="section-desc section-desc--flush">
         Choose a pre-made routine template to get started immediately, or create a custom workout program designed entirely by you.
       </p>
     </div>
@@ -46,15 +46,15 @@ function handleCustomProgram(name) {
     <div class="section-container">
       <TransitionGroup name="list-fade" tag="div" class="templates-grid">
         <!-- Custom Program Card (Dashed Primary CTA) -->
-        <div key="custom-program" class="template-card custom-card tap-target" @click="createCustom" style="min-height: 190px;">
+        <div key="custom-program" class="template-card custom-card tap-target" @click="createCustom">
           <div class="template-icon-circle mb-16">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
           </div>
-          <h3 class="template-name" style="font-weight: 700; margin-bottom: 6px;">Custom Program</h3>
-          <p class="template-desc" style="margin-bottom: 0;">Build your own program day-by-day from scratch.</p>
+          <h3 class="template-name custom-card-name">Custom Program</h3>
+          <p class="template-desc custom-card-desc">Build your own program day-by-day from scratch.</p>
         </div>
 
         <!-- Famous Routine Templates -->
@@ -63,13 +63,12 @@ function handleCustomProgram(name) {
           :key="tpl.id" 
           class="template-card tap-target tpl-card" 
           @click="selectTemplate(tpl)"
-          style="min-height: 190px;"
         >
           <div class="tpl-card-header mb-12">
-            <h3 class="template-name m-0" style="font-weight: 700;">{{ tpl.name }}</h3>
+            <h3 class="template-name m-0 font-bold">{{ tpl.name }}</h3>
             <span class="tpl-badge">{{ tpl.days.length }} Days</span>
           </div>
-          <p class="template-desc mb-16" style="flex-grow: 1;">{{ tpl.description }}</p>
+          <p class="template-desc mb-16">{{ tpl.description }}</p>
           <div class="template-days-tags">
             <span v-for="d in tpl.days.slice(0, 3)" :key="d" class="day-tag">{{ d }}</span>
             <span v-if="tpl.days.length > 3" class="day-tag">+{{ tpl.days.length - 3 }} More</span>
@@ -143,5 +142,23 @@ function handleCustomProgram(name) {
 .day-tag {
   background-color: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--border-color);
+}
+
+.section-desc--flush {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.template-card {
+  min-height: 190px;
+}
+
+.custom-card-name {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.custom-card-desc {
+  margin-bottom: 0;
 }
 </style>

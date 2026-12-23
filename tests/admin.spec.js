@@ -66,6 +66,38 @@ test('an admin rejects a pending contribution and the reason is recorded', async
   await expect(rejectedRow).toContainText('Duplicate of an existing exercise')
 })
 
+test('an admin edits an exercise from All exercises', async ({ page, request }) => {
+  const name = await seedPendingExercise(request)
+  const takenName = await seedPendingExercise(request)
+  const renamed = `${name} Renamed`
+
+  await applySession(page, mintUser({ admin: true }))
+  await page.goto('/admin')
+
+  const all = page.locator('.admin-section').nth(1)
+  await all.getByLabel('Search name').fill(name)
+  const row = all.locator('tr', { hasText: name })
+  await expect(row).toHaveCount(1)
+  // Approving belongs to the pending queue only.
+  await expect(row.getByRole('button', { name: 'Approve' })).toHaveCount(0)
+
+  await row.getByRole('button', { name: `Edit ${name}` }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit exercise' })
+
+  // A refused save keeps the popup open, so the typing isn't lost.
+  await dialog.getByLabel('Name').fill(takenName)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('An exercise with this name already exists.')).toBeVisible()
+  await expect(dialog.getByLabel('Name')).toHaveValue(takenName)
+
+  await dialog.getByLabel('Name').fill(renamed)
+  await dialog.getByLabel('Muscle group').selectOption('Back')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(dialog).toHaveCount(0)
+  await expect(all.locator('tr', { hasText: renamed })).toContainText('Back')
+})
+
 test('a non-admin is bounced from the admin dashboard', async ({ page }) => {
   await applySession(page, mintUser()) // a normal, non-admin account
   await page.goto('/admin')

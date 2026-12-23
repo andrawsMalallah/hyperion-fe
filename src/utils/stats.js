@@ -10,50 +10,6 @@ export function epley1RM(weightKg, reps) {
 
 const isWorkingSet = s => (s.set_type || 'working') !== 'warmup'
 
-// Best estimated 1RM per session for one exercise, oldest first.
-// Shape: [{ date: Date, e1rm, weight, reps }]
-export function e1rmHistory(logs, exerciseId) {
-  const points = []
-  for (const log of logs) {
-    if (!log.sets) continue
-    let best = null
-    for (const s of log.sets) {
-      if (s.exercise_id !== exerciseId || !isWorkingSet(s)) continue
-      const e1rm = epley1RM(s.weight, s.reps)
-      if (!best || e1rm > best.e1rm) {
-        best = { e1rm, weight: Number(s.weight), reps: Number(s.reps) }
-      }
-    }
-    if (best) {
-      points.push({ date: new Date(log.date_timestamp), ...best })
-    }
-  }
-  return points.sort((a, b) => a.date - b.date)
-}
-
-// Total working-set volume (kg) grouped by ISO week, most recent `weeks`
-// entries, oldest first. Shape: [{ weekStart: Date, volume }]
-export function weeklyVolume(logs, weeks = 8) {
-  const byWeek = new Map()
-  for (const log of logs) {
-    if (!log.sets) continue
-    const d = new Date(log.date_timestamp)
-    const monday = new Date(d)
-    monday.setHours(0, 0, 0, 0)
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-    const key = monday.getTime()
-    const volume = log.sets.reduce(
-      (acc, s) => acc + (isWorkingSet(s) ? Number(s.weight) * Number(s.reps) : 0),
-      0
-    )
-    byWeek.set(key, (byWeek.get(key) || 0) + volume)
-  }
-  return [...byWeek.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .slice(-weeks)
-    .map(([ts, volume]) => ({ weekStart: new Date(ts), volume }))
-}
-
 // Compare a just-finished workout's sets against each exercise's prior best
 // estimated 1RM and return the exercises where a new best was hit.
 // Expects WEIGHTED sets only (see utils/measurement.js) — the caller filters,

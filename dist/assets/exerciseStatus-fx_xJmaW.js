@@ -1,0 +1,1 @@
+var e={approved:{label:`Approved`,cls:`status-approved`},pending:{label:`Pending`,cls:`status-pending`},rejected:{label:`Rejected`,cls:`status-rejected`}};export{e as t};

@@ -73,8 +73,11 @@ src/
 The primary deployment is a **Render Static Site** from `main`. Render builds
 with `npm ci --include=dev && npm run build` and publishes `dist`.
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact dashboard settings, SPA rewrite,
-security headers, CI enforcement, cutover and manual acceptance checks.
+The static site needs a `/*` → `/index.html` rewrite (not a redirect) so deep
+links load, `SKIP_INSTALL_DEPS=true`, and these response headers:
+`X-Content-Type-Options: nosniff`, `Referrer-Policy:
+strict-origin-when-cross-origin`, `Cache-Control: no-cache`, and the
+`Content-Security-Policy` from `dist/.security-headers.json`.
 
 The `node-server` branch preserves the Node Web Service fallback. Connect the
 Node service to that branch with build `npm ci --include=dev && npm run build`,

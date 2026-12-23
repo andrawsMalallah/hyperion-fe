@@ -78,20 +78,20 @@ const onCancel = () => {
     <div v-if="show" class="modal-overlay" @click.self="onCancel">
       <div
         ref="modalRef"
-        class="modal-content card"
+        class="modal-content card modal-shell"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="title ? titleId : undefined"
         tabindex="-1"
-        :style="{ maxWidth: maxWidth, maxHeight: maxHeight, display: 'flex', flexDirection: 'column' }"
+        :style="{ maxWidth: maxWidth, maxHeight: maxHeight }"
       >
 
         <!-- Header -->
-        <div class="modal-header" style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
+        <div class="modal-header">
           <slot name="header">
             <div class="modal-title-box">
-              <h2 :id="titleId" class="subtitle m-0 text-accent" style="font-weight: 800; font-size: 20px; line-height: 1.2;">{{ title }}</h2>
-              <p v-if="message" class="section-desc-top" style="margin: 20px 0 0 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">{{ message }}</p>
+              <h2 :id="titleId" class="subtitle m-0 text-accent modal-title">{{ title }}</h2>
+              <p v-if="message" class="section-desc-top modal-message">{{ message }}</p>
             </div>
           </slot>
           <button class="close-modal-btn" @click="onCancel" title="Close" aria-label="Close dialog">
@@ -103,15 +103,14 @@ const onCancel = () => {
         </div>
 
         <!-- Body -->
-        <div v-if="$slots.default || type === 'prompt'" class="modal-body-container" style="flex-grow: 1; overflow-y: auto; padding-right: 4px; margin-top: 16px;">
+        <div v-if="$slots.default || type === 'prompt'" class="modal-body-container">
           <slot></slot>
 
-          <div v-if="type === 'prompt'" style="margin-bottom: 16px; margin-top: 12px;">
+          <div class="mt-12 mb-16" v-if="type === 'prompt'">
             <input 
               ref="inputRef"
               type="text" 
-              class="input-large" 
-              style="width: 100%;" 
+              class="input-large w-100" 
               v-model="inputValue" 
               @keyup.enter="onConfirm"
             />
@@ -119,19 +118,17 @@ const onCancel = () => {
         </div>
 
         <!-- Footer -->
-        <div v-if="!hideFooter && type !== 'custom'" class="modal-footer" style="gap: 12px; margin-top: 24px; display: flex; width: 100%;">
-          <button v-if="!hideCancel" class="btn-secondary tap-target" style="padding: 0 16px; flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center;" @click="onCancel">{{ cancelText }}</button>
+        <div v-if="!hideFooter && type !== 'custom'" class="modal-footer">
+          <button v-if="!hideCancel" class="btn-secondary tap-target modal-action" @click="onCancel">{{ cancelText }}</button>
           <button 
             v-if="confirmText.toLowerCase().includes('delete') || confirmText.toLowerCase().includes('remove')"
-            class="btn-danger tap-target"
-            style="padding: 0 16px; flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center;"
+            class="btn-danger tap-target modal-action"
             @click="onConfirm"
           >
             {{ confirmText }}
           </button>
-          <PrimaryButton 
+          <PrimaryButton class="modal-action" 
             v-else
-            style="padding: 0 16px; flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center;"
             @click="onConfirm"
           >
             {{ confirmText }}
@@ -141,3 +138,44 @@ const onCancel = () => {
     </div>
   </Transition>
 </template>
+
+<style scoped>
+.modal-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  width: 100%;
+}
+
+.modal-message {
+  margin: 20px 0 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.modal-body-container {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-top: 16px;
+}
+
+.modal-footer {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+/* The footer buttons share the row equally. */
+.modal-action {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+}
+</style>

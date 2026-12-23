@@ -1,0 +1,1 @@
+import{dt as e}from"./index-D5sIgXKe.js";function t(t,n,{delay:r=350,minLength:i=2}={}){let a=null;function o(){clearTimeout(a),a=null}return e(o),{onSearchInput:function(){o();let e=t().trim();e.length>0&&e.length<i||(a=setTimeout(()=>{a=null,n()},r))},cancel:o}}export{t};

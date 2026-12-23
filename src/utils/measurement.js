@@ -5,12 +5,17 @@
 // The type lives on the exercise, not the prescription: a plank is timed in
 // every program it appears in.
 
+import { toKg } from './units'
+
 export const WEIGHTED = 'weighted'
 export const BODYWEIGHT = 'bodyweight'
 export const TIMED = 'timed'
 
-/** Longest single set the API accepts, in seconds. */
-export const MAX_DURATION_SECONDS = 3600
+// The API's per-set limits (backend ValidatesMeasuredSets).
+const MAX_DURATION_SECONDS = 3600
+const MAX_REPS = 100
+const MAX_WEIGHT_KG = 1500
+const MAX_RPE = 10
 
 const LABELS = {
   [WEIGHTED]: 'Weighted',
@@ -55,18 +60,22 @@ export function countsTowardTonnage(type) {
 
 const isBlank = value => value === '' || value === null || value === undefined
 
+const isWithin = (value, min, max) => Number(value) >= min && Number(value) <= max
+
 /**
- * Whether a set row holds enough to be logged, given its exercise's type.
- * Shared by ActiveWorkout's save guard and SetRow's disabled state so the
- * button and the handler can't disagree.
+ * Whether a set row holds enough to be logged, given its exercise's type, and
+ * nothing the server would refuse. Shared by ActiveWorkout's save guard and
+ * SetRow's disabled state so the button and the handler can't disagree.
+ * `unit` is the one the weight was typed in.
  */
-export function canSaveSet(set, type) {
-  if (!usesReps(type)) return !isBlank(set.duration_seconds) && Number(set.duration_seconds) >= 1
-  if (isBlank(set.reps) || Number(set.reps) < 1) return false
+export function canSaveSet(set, type, unit = 'kg') {
+  if (!isBlank(set.rpe) && !isWithin(set.rpe, 1, MAX_RPE)) return false
+  if (!usesReps(type)) return !isBlank(set.duration_seconds) && isWithin(set.duration_seconds, 1, MAX_DURATION_SECONDS)
+  if (isBlank(set.reps) || !isWithin(set.reps, 1, MAX_REPS)) return false
 
   // Added weight is optional; when given it still can't be negative.
   if (isBlank(set.weight)) return !requiresWeight(type)
-  return Number(set.weight) >= 0
+  return isWithin(toKg(set.weight, unit), 0, MAX_WEIGHT_KG)
 }
 
 /** "1:30" / "45s" for a duration in seconds. */

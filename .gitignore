@@ -8,6 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+# Vite's dependency cache, rebuilt on demand
+.vite
 dist-ssr
 *.local
 
@@ -18,8 +20,7 @@ blob-report/
 playwright/.cache/
 
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea
 .DS_Store
 *.suo

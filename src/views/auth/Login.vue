@@ -1,24 +1,24 @@
 <template>
   <div class="auth-container">
     <div class="card auth-card">
-      <h1 class="title text-center" style="margin-bottom: 24px;">Welcome Back</h1>
+      <h1 class="title text-center mb-24">Welcome Back</h1>
       
-      <form @submit.prevent="handleLogin" class="flex-col" style="gap: 16px;">
-        <div class="flex-col" style="gap: 8px;">
-          <label for="email" style="font-weight: 600; font-size: 14px;">Email address</label>
-          <input type="email" class="input-large" style="width: 100%;" id="email" v-model="email" required>
+      <form @submit.prevent="handleLogin" class="flex-col gap-16">
+        <div class="flex-col gap-8">
+          <label class="field-label" for="email">Email address</label>
+          <input type="email" class="input-large w-100" id="email" v-model="email" required>
         </div>
         
-        <div class="flex-col" style="gap: 8px;">
-          <label for="password" style="font-weight: 600; font-size: 14px;">Password</label>
+        <div class="flex-col gap-8">
+          <label class="field-label" for="password">Password</label>
           <PasswordInput id="password" v-model="password" required autocomplete="current-password" />
         </div>
         
-        <div class="flex-row" style="justify-content: flex-end;">
-          <router-link to="/forgot-password" style="color: var(--text-secondary); text-decoration: none; font-size: 12px;">Forgot Password?</router-link>
+        <div class="flex-row justify-end">
+          <router-link class="auth-link-muted" to="/forgot-password">Forgot Password?</router-link>
         </div>
         
-        <PrimaryButton type="submit" style="width: 100%; margin-top: 8px;" :disabled="loading">
+        <PrimaryButton class="w-100 mt-8" type="submit" :disabled="loading">
           <PendingLabel v-if="loading" text="Signing in" />
           <span v-else>Sign In</span>
         </PrimaryButton>
@@ -33,9 +33,9 @@
           Waking up the server — this can take up to a minute on the first visit. Hang tight…
         </p>
 
-        <div style="text-align: center; font-size: 14px; margin-top: 16px; color: var(--text-secondary);">
+        <div class="auth-switch">
           Don't have an account? 
-          <router-link to="/register" style="color: var(--primary-accent); text-decoration: none; font-weight: 600;">Sign Up</router-link>
+          <router-link class="auth-link" to="/register">Sign Up</router-link>
         </div>
       </form>
     </div>

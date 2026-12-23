@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Header -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Profile</h1>
     </div>
@@ -13,20 +13,20 @@
         <p class="section-desc-top">Your personal details.</p>
       </div>
 
-      <form @submit.prevent="saveProfile" class="flex-col" style="gap: 16px;">
-        <div class="flex-col" style="gap: 8px;">
-          <label for="profile-name" style="font-weight: 600; font-size: 14px;">Name</label>
-          <input type="text" class="input-large" style="width: 100%;" id="profile-name" v-model="name" required maxlength="255">
+      <form @submit.prevent="saveProfile" class="flex-col gap-16">
+        <div class="flex-col gap-8">
+          <label class="field-label" for="profile-name">Name</label>
+          <input type="text" class="input-large w-100" id="profile-name" v-model="name" required maxlength="255">
         </div>
 
-        <div class="flex-col" style="gap: 8px;">
-          <label for="profile-email" style="font-weight: 600; font-size: 14px;">Email address</label>
-          <input type="email" class="input-large" style="width: 100%;" id="profile-email" v-model="email" required>
+        <div class="flex-col gap-8">
+          <label class="field-label" for="profile-email">Email address</label>
+          <input type="email" class="input-large w-100" id="profile-email" v-model="email" required>
         </div>
 
         <p v-if="memberSince" class="member-since">Member since {{ memberSince }}</p>
 
-        <PrimaryButton type="submit" style="width: 100%;" :disabled="savingProfile || !profileChanged">
+        <PrimaryButton class="w-100" type="submit" :disabled="savingProfile || !profileChanged">
           <PendingLabel v-if="savingProfile" text="Saving" />
           <span v-else>Save Changes</span>
         </PrimaryButton>
@@ -40,23 +40,23 @@
         <p class="section-desc-top">Changing your password signs you out of all other devices.</p>
       </div>
 
-      <form @submit.prevent="savePassword" class="flex-col" style="gap: 16px;">
-        <div class="flex-col" style="gap: 8px;">
-          <label for="current-password" style="font-weight: 600; font-size: 14px;">Current password</label>
+      <form @submit.prevent="savePassword" class="flex-col gap-16">
+        <div class="flex-col gap-8">
+          <label class="field-label" for="current-password">Current password</label>
           <PasswordInput id="current-password" v-model="currentPassword" required autocomplete="current-password" />
         </div>
 
-        <div class="flex-col" style="gap: 8px;">
-          <label for="new-password" style="font-weight: 600; font-size: 14px;">New password</label>
+        <div class="flex-col gap-8">
+          <label class="field-label" for="new-password">New password</label>
           <PasswordInput id="new-password" v-model="newPassword" required minlength="8" autocomplete="new-password" />
         </div>
 
-        <div class="flex-col" style="gap: 8px;">
-          <label for="confirm-password" style="font-weight: 600; font-size: 14px;">Confirm new password</label>
+        <div class="flex-col gap-8">
+          <label class="field-label" for="confirm-password">Confirm new password</label>
           <PasswordInput id="confirm-password" v-model="confirmPassword" required minlength="8" autocomplete="new-password" />
         </div>
 
-        <PrimaryButton type="submit" style="width: 100%;" :disabled="savingPassword">
+        <PrimaryButton class="w-100" type="submit" :disabled="savingPassword">
           <PendingLabel v-if="savingPassword" text="Changing" />
           <span v-else>Change Password</span>
         </PrimaryButton>
@@ -126,14 +126,14 @@
       type="custom"
       max-width="420px"
     >
-      <div class="flex-col" style="gap: 16px;">
+      <div class="flex-col gap-16">
         <p class="delete-warning">
           This permanently deletes your account and everything in it. Your programs,
           workout history, and settings will be gone for good. This action cannot be undone.
         </p>
 
-        <form @submit.prevent="confirmDelete" class="flex-col" style="gap: 8px;">
-          <label for="delete-password" style="font-weight: 600; font-size: 14px;">Enter your password to confirm</label>
+        <form @submit.prevent="confirmDelete" class="flex-col gap-8">
+          <label class="field-label" for="delete-password">Enter your password to confirm</label>
           <PasswordInput id="delete-password" v-model="deletePassword" autocomplete="current-password" />
         </form>
 
@@ -187,6 +187,8 @@ const saveProfile = async () => {
   try {
     await authStore.updateProfile({ name: name.value.trim(), email: email.value.trim() });
     toast.success('Profile updated');
+    // A changed address has to be verified before the app opens again.
+    if (authStore.isUnverified) router.push('/verify-email');
   } catch {
     // Backend errors are surfaced as toasts by the axios interceptor.
   } finally {

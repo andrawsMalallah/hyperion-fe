@@ -218,7 +218,7 @@ onUnmounted(() => {
 <template>
   <div class="history-page">
     <!-- Header with Back Button -->
-    <div class="flex-row mb-24 gap-12" style="align-items: center;">
+    <div class="flex-row mb-24 gap-12">
       <BackButton />
       <h1 class="title m-0">Workout History</h1>
 
@@ -232,7 +232,7 @@ onUnmounted(() => {
           <button class="btn-secondary export-btn" @click.stop="toggleExportMenu"
             :disabled="historyStore.exporting" :aria-expanded="exportMenuOpen" aria-haspopup="true"
             title="Export history" aria-label="Export workout history">
-            <div v-if="historyStore.exporting" class="spinner" style="width: 14px; height: 14px; border-width: 2px;">
+            <div v-if="historyStore.exporting" class="spinner export-spinner">
             </div>
             <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -305,13 +305,13 @@ onUnmounted(() => {
              the same height before and after load and nothing shifts. -->
         <div class="history-header pb-12">
           <div class="history-header-top">
-            <div class="sk sk-shimmer sk-day-bar" style="height: 24px;"></div>
+            <div class="sk sk-shimmer sk-day-bar"></div>
             <div class="history-header-right">
-              <div class="sk sk-shimmer" style="width: 128px; height: 25px; border-radius: 6px;"></div>
-              <div class="sk sk-shimmer" style="width: 26px; height: 24px; border-radius: 6px;"></div>
+              <div class="sk sk-shimmer sk-date-badge"></div>
+              <div class="sk sk-shimmer sk-menu-button"></div>
             </div>
           </div>
-          <div class="sk sk-shimmer" style="width: 200px; height: 16px;"></div>
+          <div class="sk sk-shimmer sk-program-name"></div>
         </div>
 
         <!-- Stats grid: 3 tiles matching the real summary. Bar heights and the
@@ -319,18 +319,17 @@ onUnmounted(() => {
              boxes, so each tile is 61px tall in both states. -->
         <div class="history-stats-grid mb-24">
           <div v-for="i in 3" :key="i" class="history-stat-box">
-            <div class="sk sk-shimmer" style="width: 54px; height: 14px; margin-bottom: 4px;"></div>
-            <div class="sk sk-shimmer" style="width: 36px; height: 21px;"></div>
+            <div class="sk sk-shimmer sk-stat-label"></div>
+            <div class="sk sk-shimmer sk-stat-value"></div>
           </div>
         </div>
 
         <!-- Two exercise-group placeholders with set pills -->
         <div class="history-exercises-list">
           <div v-for="i in 2" :key="'ex-' + i" class="history-exercise-group sk-exercise-group">
-            <div class="sk sk-shimmer" style="width: 130px; height: 14px;"></div>
+            <div class="sk sk-shimmer sk-exercise-name"></div>
             <div class="history-sets-flex mt-8">
-              <div v-for="p in (i === 1 ? 4 : 3)" :key="p" class="sk sk-shimmer"
-                style="width: 82px; height: 24px; border-radius: 6px;"></div>
+              <div v-for="p in (i === 1 ? 4 : 3)" :key="p" class="sk sk-shimmer sk-set-pill"></div>
             </div>
           </div>
         </div>
@@ -345,7 +344,7 @@ onUnmounted(() => {
           <!-- Day name shares its line with the date + actions; the program name
                goes on its own line below, so a long one can't push them around. -->
           <div class="history-header-top">
-            <h2 class="subtitle m-0 text-accent history-day-name" style="font-weight: 700;">{{ w.dayName }}</h2>
+            <h2 class="subtitle m-0 text-accent history-day-name">{{ w.dayName }}</h2>
             <div class="history-header-right">
               <span class="history-date-badge">{{ w.dateStr }}</span>
               <div class="history-menu-wrap">
@@ -394,14 +393,12 @@ onUnmounted(() => {
           </div>
           <div class="history-stat-box">
             <span class="stat-label">Total Volume</span>
-            <span class="stat-val">{{ formatWeight(w.totalVolume, workoutStore.weightUnit) }} <span
-                style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">{{ workoutStore.weightUnit
+            <span class="stat-val">{{ formatWeight(w.totalVolume, workoutStore.weightUnit) }} <span class="stat-unit">{{ workoutStore.weightUnit
                 }}</span></span>
           </div>
           <div v-if="w.durationMin" class="history-stat-box">
             <span class="stat-label">Duration</span>
-            <span class="stat-val">{{ w.durationMin }} <span
-                style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">min</span></span>
+            <span class="stat-val">{{ w.durationMin }} <span class="stat-unit">min</span></span>
           </div>
         </div>
 
@@ -430,8 +427,8 @@ onUnmounted(() => {
 
     <!-- Error State -->
     <div v-else-if="historyStore.loadFailed" class="empty-state card py-40 text-center">
-      <p style="color: var(--text-secondary); margin: 0 0 16px 0;">Couldn't load your workout history.</p>
-      <PrimaryButton class="inline-flex px-24" style="justify-content: center; max-width: max-content; margin: 0 auto;"
+      <p class="empty-message">Couldn't load your workout history.</p>
+      <PrimaryButton class="inline-flex px-24 button-centered"
         @click="fetchHistory(true)">
         Try Again
       </PrimaryButton>
@@ -439,8 +436,8 @@ onUnmounted(() => {
 
     <!-- Filtered-empty State: history exists, but nothing matches the filters. -->
     <div v-else-if="!loading && filtersActive" class="empty-state card py-40 text-center">
-      <p style="color: var(--text-secondary); margin: 0 0 16px 0;">No workouts match these filters.</p>
-      <PrimaryButton class="inline-flex px-24" style="justify-content: center; max-width: max-content; margin: 0 auto;"
+      <p class="empty-message">No workouts match these filters.</p>
+      <PrimaryButton class="inline-flex px-24 button-centered"
         @click="clearFilters">
         Clear Filters
       </PrimaryButton>
@@ -448,26 +445,23 @@ onUnmounted(() => {
 
     <!-- Empty State -->
     <div v-else-if="!loading" class="empty-state card py-40 text-center">
-      <p style="color: var(--text-secondary); margin: 0 0 16px 0;">No workouts logged yet. Your fitness journey starts
+      <p class="empty-message">No workouts logged yet. Your fitness journey starts
         here!
       </p>
-      <PrimaryButton to="/" class="inline-flex no-underline px-24"
-        style="justify-content: center; max-width: max-content; margin: 0 auto;">
+      <PrimaryButton to="/" class="inline-flex no-underline px-24 button-centered">
         Go to Home
       </PrimaryButton>
     </div>
 
     <!-- Loading Spinner / Footer -->
-    <div class="footer-loader" ref="loaderRef"
-      style="display: flex; justify-content: center; align-items: center; min-height: 45px; box-sizing: border-box; margin-top: 16px;">
-      <div v-if="loading && pastWorkouts.length > 0" class="spinner"
-        style="width: 24px; height: 24px; border-width: 3px;">
+    <div class="footer-loader load-more-row" ref="loaderRef">
+      <div v-if="loading && pastWorkouts.length > 0" class="spinner spinner-md">
       </div>
       <button v-else-if="historyStore.loadFailed && pastWorkouts.length > 0" class="btn-secondary tap-target px-24"
         @click="fetchHistory()">
         Retry loading more
       </button>
-      <div v-else-if="!hasMore && pastWorkouts.length > 0" class="end-message" style="margin: 0;">
+      <div v-else-if="!hasMore && pastWorkouts.length > 0" class="end-message m-0">
         No more data to display
       </div>
     </div>
@@ -990,5 +984,65 @@ onUnmounted(() => {
   .sk-shimmer::after {
     animation: none;
   }
+}
+
+/* Placeholder sizes, measured from the content each one stands in for. */
+.sk-date-badge {
+  width: 128px;
+  height: 25px;
+  border-radius: 6px;
+}
+
+.sk-menu-button {
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.sk-program-name {
+  width: 200px;
+  height: 16px;
+}
+
+.sk-stat-label {
+  width: 54px;
+  height: 14px;
+  margin-bottom: 4px;
+}
+
+.sk-stat-value {
+  width: 36px;
+  height: 21px;
+}
+
+.sk-exercise-name {
+  width: 130px;
+  height: 14px;
+}
+
+.sk-set-pill {
+  width: 82px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.export-spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.sk-day-bar {
+  height: 24px;
+}
+
+.history-day-name {
+  font-weight: 700;
+}
+
+.stat-unit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 </style>

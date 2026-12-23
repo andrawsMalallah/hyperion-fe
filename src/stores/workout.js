@@ -29,6 +29,9 @@ export const useWorkoutStore = defineStore('workout', () => {
   const activeWorkoutDayId = ref(null)
   const activeWorkoutSets = ref([]) // local buffer of sets
   const activeWorkoutStartTime = ref(null)
+  // Set by the first attempt to save and reused by every retry, so a save the
+  // server stored but never confirmed isn't stored a second time.
+  const activeWorkoutUuid = ref(null)
 
   // Per-exercise summary loaded for the active day: { [exerciseId]: { last:
   // [sets], best_e1rm } }. Drives the "Last: …" hint and PR detection without
@@ -60,6 +63,7 @@ export const useWorkoutStore = defineStore('workout', () => {
     activeWorkoutDayId.value = dayId
     activeWorkoutStartTime.value = new Date().toISOString()
     activeWorkoutSets.value = []
+    activeWorkoutUuid.value = null
   }
 
   // Resolves to a summary object once saved (server) or queued (offline):
@@ -77,9 +81,11 @@ export const useWorkoutStore = defineStore('workout', () => {
       return null
     }
 
+    const isRetry = activeWorkoutUuid.value !== null
+    activeWorkoutUuid.value ??= newUuid()
+
     const payload = {
-      // Stamped once here so a later offline retry is deduped server-side.
-      client_uuid: newUuid(),
+      client_uuid: activeWorkoutUuid.value,
       program_day_id: typeof activeWorkoutDayId.value === 'number' ? activeWorkoutDayId.value : null,
       date_timestamp: activeWorkoutStartTime.value || new Date().toISOString(),
       ended_at: new Date().toISOString(),
@@ -123,7 +129,12 @@ export const useWorkoutStore = defineStore('workout', () => {
     }
 
     try {
-      const response = await api.post('/workout-logs', payload)
+      let response = await api.post('/workout-logs', payload)
+      // 200 rather than 201 means an earlier attempt was already stored. The
+      // sets may have been edited since, so the newer list wins.
+      if (isRetry && response.status === 200) {
+        response = await api.put(`/workout-logs/${response.data.data.id}`, { sets: payload.sets })
+      }
       historyStore.prependLog(response.data?.data)
       markDayPerformed(payload.program_day_id, payload.ended_at)
       clearActiveWorkout()
@@ -137,7 +148,7 @@ export const useWorkoutStore = defineStore('workout', () => {
       // Queue the workout locally and treat it as saved; it will upload when
       // the connection returns, deduped by client_uuid.
       if (!e.response) {
-        useSyncStore().enqueue(payload)
+        useSyncStore().enqueue({ ...payload, _replaceSets: isRetry })
         markDayPerformed(payload.program_day_id, payload.ended_at)
         clearActiveWorkout()
         stopRestTimer()
@@ -154,6 +165,7 @@ export const useWorkoutStore = defineStore('workout', () => {
     activeWorkoutDayId.value = null
     activeWorkoutStartTime.value = null
     activeWorkoutSets.value = []
+    activeWorkoutUuid.value = null
   }
 
   // Keep the Home "Up next" rotation accurate immediately after finishing,
@@ -191,9 +203,7 @@ export const useWorkoutStore = defineStore('workout', () => {
   }
 
   function cancelWorkout() {
-    activeWorkoutDayId.value = null
-    activeWorkoutStartTime.value = null
-    activeWorkoutSets.value = []
+    clearActiveWorkout()
     stopRestTimer()
   }
 
@@ -247,11 +257,6 @@ export const useWorkoutStore = defineStore('workout', () => {
   // used for the "Last: …" hint and to prefill row placeholders.
   function getPreviousSets(exerciseId) {
     return recentByExercise.value[exerciseId]?.last || []
-  }
-
-  function getPreviousLoad(exerciseId) {
-    const sets = getPreviousSets(exerciseId)
-    return sets.length > 0 ? { weight: sets[0].weight, reps: sets[0].reps } : null
   }
 
   function startRestTimer(seconds) {
@@ -458,11 +463,8 @@ export const useWorkoutStore = defineStore('workout', () => {
   }
 
   function reset() {
-    activeWorkoutDayId.value = null
-    activeWorkoutSets.value = []
-    activeWorkoutStartTime.value = null
+    cancelWorkout()
     recentByExercise.value = {}
-    stopRestTimer()
   }
 
   return {
@@ -470,6 +472,7 @@ export const useWorkoutStore = defineStore('workout', () => {
     activeWorkoutDayId,
     activeWorkoutSets,
     activeWorkoutStartTime,
+    activeWorkoutUuid,
     recentByExercise,
     hasActiveSession,
     startWorkout,
@@ -477,7 +480,6 @@ export const useWorkoutStore = defineStore('workout', () => {
     cancelWorkout,
     logSet,
     fetchRecentSets,
-    getPreviousLoad,
     getPreviousSets,
     restEndsAt,
     restTimeLeft,
@@ -497,6 +499,6 @@ export const useWorkoutStore = defineStore('workout', () => {
   }
 }, {
   persist: {
-    pick: ['activeWorkoutDayId', 'activeWorkoutSets', 'activeWorkoutStartTime', 'restEndsAt', 'timerEnabled', 'restNotifications', 'defaultRestTime', 'weightUnit']
+    pick: ['activeWorkoutDayId', 'activeWorkoutSets', 'activeWorkoutStartTime', 'activeWorkoutUuid', 'restEndsAt', 'timerEnabled', 'restNotifications', 'defaultRestTime', 'weightUnit']
   }
 })

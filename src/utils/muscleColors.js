@@ -11,6 +11,9 @@ const MUSCLE_COLORS = {
   'Full Body': '#8854d0'
 }
 
+// The groups an exercise can be filed under, in the order the dropdowns list them.
+export const MUSCLE_GROUPS = Object.keys(MUSCLE_COLORS)
+
 export function muscleGroupColor(group) {
   return MUSCLE_COLORS[group] || '#AAAAAA'
 }

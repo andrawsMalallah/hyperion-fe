@@ -99,10 +99,10 @@ async function save() {
     const timed = !usesReps(g.measurement)
 
     for (const s of g.sets) {
-      if (!canSaveSet(s, g.measurement)) {
+      if (!canSaveSet(s, g.measurement, props.weightUnit)) {
         toast.error(timed
-          ? 'Every timed set needs a duration of at least 1 second.'
-          : 'Every set needs a valid weight and at least 1 rep.')
+          ? 'Every timed set needs a duration from 1 to 3600 seconds, and any RPE from 1 to 10.'
+          : 'Every set needs a valid weight, 1 to 100 reps, and any RPE from 1 to 10.')
         return
       }
       const rpe = s.rpe === '' || s.rpe === null ? null : parseInt(s.rpe)

@@ -27,6 +27,10 @@ export const useSyncStore = defineStore('sync', () => {
 
   const FAILED_MAX = 20
 
+  // 4xx answers that say "not now" rather than "never": signed out, timed out,
+  // conflict (an unverified email), and rate limited.
+  const RETRYABLE_STATUSES = [401, 408, 409, 429]
+
   const pendingCount = () => queue.value.length
 
   // The queue survives logout (deliberately — an offline workout must not die
@@ -75,19 +79,25 @@ export const useSyncStore = defineStore('sync', () => {
       )
 
       for (const item of drainable) {
-        // The stamp is outbox bookkeeping, not part of the API payload.
-        const { _user_id, ...payload } = item
+        // The underscored fields are outbox bookkeeping, not part of the API payload.
+        const { _user_id, _replaceSets, ...payload } = item
         try {
-          const response = await api.post('/workout-logs', payload, { suppressErrorToast: true })
+          let response = await api.post('/workout-logs', payload, { suppressErrorToast: true })
+          // 200 rather than 201 means an earlier attempt was already stored.
+          // The sets may have been edited since, so the newer list wins.
+          if (_replaceSets && response.status === 200) {
+            response = await api.put(`/workout-logs/${response.data.data.id}`, { sets: payload.sets }, { suppressErrorToast: true })
+          }
           historyStore.prependLog(response.data?.data)
           removeFromQueue(item)
           synced++
         } catch (e) {
-          // Only a definitive rejection (4xx: validation, auth) is dropped — a
-          // retry can never succeed. A 5xx IS a response but a transient one
-          // (Render deploy window, cold-start gateway timeout), so those stop
-          // the drain and stay queued exactly like a network failure.
-          if (e.response && e.response.status < 500) {
+          // Only a definitive rejection (e.g. validation) is set aside — a retry
+          // can never succeed. A 5xx IS a response but a transient one (Render
+          // deploy window, cold-start gateway timeout), so those and the
+          // retryable 4xx stop the drain and stay queued like a network failure.
+          const status = e.response?.status
+          if (status && status < 500 && !RETRYABLE_STATUSES.includes(status)) {
             removeFromQueue(item)
             failed.value.push(item)
             if (failed.value.length > FAILED_MAX) {

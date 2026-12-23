@@ -109,6 +109,14 @@ export const useAuthStore = defineStore('auth', {
       this.resetAllStores();
     },
 
+    // Fixes a mistyped address while still unverified; a new link is sent there.
+    async correctEmail(email) {
+      const response = await api.put('/user/unverified-email', { email });
+      this.user = response.data.data;
+      localStorage.setItem('user', JSON.stringify(this.user));
+      return response;
+    },
+
     async updateProfile(fields) {
       const response = await api.put('/user/profile', fields);
       this.user = response.data.data;
@@ -134,7 +142,13 @@ export const useAuthStore = defineStore('auth', {
         this.user = response.data.data;
         localStorage.setItem('user', JSON.stringify(this.user));
       } catch (e) {
-        this.clearAuthData();
+        // Only a rejected token ends the session. Offline, or a server that is
+        // still waking up, says nothing about whether the user is signed in.
+        if (e.response?.status === 401) {
+          this.clearAuthData();
+          return;
+        }
+        console.error('Failed to refresh the user:', e);
       }
     },
 
